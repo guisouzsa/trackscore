@@ -1,0 +1,106 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\ListController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SocialController;
+use App\Http\Controllers\SpotifyController;
+use App\Http\Controllers\StatsController;
+use Illuminate\Support\Facades\Route;
+
+// ---------------------------------------------------------------- visitantes
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.store')->middleware('throttle:login');
+    Route::get('/cadastro', [AuthController::class, 'registerForm'])->name('register');
+    Route::post('/cadastro', [AuthController::class, 'register'])->name('register.store')->middleware('throttle:register');
+    Route::get('/esqueci-senha', [AuthController::class, 'forgotForm'])->name('password.request');
+    Route::post('/esqueci-senha', [AuthController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:5,1');
+    Route::get('/redefinir-senha/{token}', [AuthController::class, 'resetForm'])->name('password.reset');
+    Route::post('/redefinir-senha', [AuthController::class, 'reset'])->name('password.update')->middleware('throttle:5,1');
+});
+
+// ---------------------------------------------------------------- público (catálogo e comunidade)
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::redirect('/inicio', '/')->name('dashboard');
+Route::get('/comunidade', [HomeController::class, 'community'])->name('community');
+Route::get('/descobrir', [DiscoverController::class, 'index'])->name('discover');
+Route::get('/buscar', [SearchController::class, 'index'])->name('search');
+Route::get('/buscar/sugestoes', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
+
+Route::get('/d/{source}/{kind}/{id}', [CatalogController::class, 'resolve'])->name('catalog.resolve')->middleware('throttle:30,1');
+Route::get('/albuns/{album}', [CatalogController::class, 'album'])->name('albums.show');
+Route::get('/musicas/{track}', [CatalogController::class, 'track'])->name('tracks.show');
+Route::get('/artistas/{artist}', [CatalogController::class, 'artist'])->name('artists.show');
+
+Route::get('/u/{user:username}', [ProfileController::class, 'show'])->name('profile.show');
+Route::get('/u/{user:username}/{which}', [ProfileController::class, 'connections'])->whereIn('which', ['seguidores', 'seguindo'])->name('profile.connections');
+Route::get('/u/{username}/listas/{slug}', [ListController::class, 'show'])->name('lists.show');
+Route::get('/listas', [ListController::class, 'index'])->name('lists.index');
+
+// ---------------------------------------------------------------- autenticado
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/perfil', [ProfileController::class, 'me'])->name('profile');
+    Route::get('/configuracoes', [ProfileController::class, 'edit'])->name('settings.edit');
+    Route::put('/configuracoes', [ProfileController::class, 'update'])->name('settings.update');
+    Route::put('/configuracoes/senha', [ProfileController::class, 'updatePassword'])->name('settings.password');
+
+    Route::delete('/buscar/historico', [SearchController::class, 'clearHistory'])->name('search.history.clear');
+
+    // avaliações
+    Route::get('/avaliacoes', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::get('/avaliacoes/criar', [ReviewController::class, 'create'])->name('reviews.create');
+    Route::get('/albuns/{album}/avaliar', [ReviewController::class, 'rate'])->name('albums.rate');
+    Route::post('/albuns/{album}/avaliacao', [ReviewController::class, 'storeAlbum'])->name('reviews.store');
+    Route::delete('/avaliacoes/{review}', [ReviewController::class, 'destroyAlbum'])->name('reviews.destroy');
+    Route::post('/musicas/{track}/avaliacao', [ReviewController::class, 'storeTrack'])->name('track_reviews.store');
+    Route::delete('/avaliacoes-musicas/{review}', [ReviewController::class, 'destroyTrack'])->name('track_reviews.destroy');
+
+    // biblioteca e favoritos
+    Route::get('/biblioteca', [LibraryController::class, 'index'])->name('library.index');
+    Route::post('/biblioteca/{album}', [LibraryController::class, 'set'])->name('library.set');
+    Route::delete('/biblioteca/{album}', [LibraryController::class, 'remove'])->name('library.remove');
+    Route::middleware('throttle:social')->group(function () {
+        Route::post('/favoritos/albuns/{album}', [LibraryController::class, 'favoriteAlbum'])->name('favorites.album');
+        Route::post('/favoritos/albuns/{album}/destaque', [LibraryController::class, 'highlight'])->name('favorites.highlight');
+        Route::post('/favoritos/musicas/{track}', [LibraryController::class, 'favoriteTrack'])->name('favorites.track');
+        Route::post('/favoritos/artistas/{artist}', [LibraryController::class, 'favoriteArtist'])->name('favorites.artist');
+
+        // social
+        Route::post('/u/{user:username}/seguir', [SocialController::class, 'follow'])->name('follow');
+        Route::delete('/u/{user:username}/seguir', [SocialController::class, 'unfollow'])->name('unfollow');
+        Route::post('/avaliacoes/{review}/curtir', [SocialController::class, 'likeReview'])->name('reviews.like');
+        Route::post('/avaliacoes/{review}/comentarios', [SocialController::class, 'commentReview'])->name('reviews.comment');
+        Route::post('/listas/{list}/curtir', [SocialController::class, 'likeList'])->name('lists.like');
+        Route::post('/listas/{list}/comentarios', [SocialController::class, 'commentList'])->name('lists.comment');
+        Route::delete('/comentarios/{comment}', [SocialController::class, 'destroyComment'])->name('comments.destroy');
+    });
+    Route::get('/notificacoes', [SocialController::class, 'notifications'])->name('notifications.index');
+    Route::post('/notificacoes/ler', [SocialController::class, 'readNotifications'])->name('notifications.read');
+
+    // listas
+    Route::get('/listas/nova', [ListController::class, 'create'])->name('lists.create');
+    Route::post('/listas', [ListController::class, 'store'])->name('lists.store');
+    Route::get('/listas/{list}/editar', [ListController::class, 'edit'])->name('lists.edit');
+    Route::put('/listas/{list}', [ListController::class, 'update'])->name('lists.update');
+    Route::delete('/listas/{list}', [ListController::class, 'destroy'])->name('lists.destroy');
+    Route::post('/listas/{list}/itens', [ListController::class, 'addItem'])->name('lists.items.add');
+    Route::delete('/listas/{list}/itens/{type}/{id}', [ListController::class, 'removeItem'])->name('lists.items.remove');
+    Route::post('/listas/{list}/itens/{type}/{id}/mover', [ListController::class, 'moveItem'])->name('lists.items.move');
+
+    // estatísticas
+    Route::get('/estatisticas', [StatsController::class, 'index'])->name('stats.index');
+    Route::get('/estatisticas/retrospectiva/{year}', [StatsController::class, 'wrapped'])->whereNumber('year')->name('stats.wrapped');
+
+    // Spotify (opcional)
+    Route::get('/spotify/conectar', [SpotifyController::class, 'connect'])->name('spotify.connect');
+    Route::get('/spotify/retorno', [SpotifyController::class, 'callback'])->name('spotify.callback');
+    Route::delete('/spotify', [SpotifyController::class, 'disconnect'])->name('spotify.disconnect');
+});
