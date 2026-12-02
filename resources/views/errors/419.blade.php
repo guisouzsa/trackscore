@@ -1,0 +1,5 @@
+@extends('layouts.error')
+@section('title', 'Sessão expirada')
+@section('code', '419')
+@section('heading', 'Sua sessão expirou')
+@section('message', 'Atualize a página e tente novamente.')

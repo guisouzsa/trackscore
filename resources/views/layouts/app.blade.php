@@ -1,17 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="@yield('description', 'TrackScore — your music, your history, your perspective. Descubra, avalie e organize sua vida musical.')">
-    <meta name="theme-color" content="#04070b">
-    <title>@hasSection('title')@yield('title') · TrackScore @else TrackScore — Your music, your history, your perspective @endif</title>
-    <link rel="icon" href="{{ asset('assets/trackscore/icons/logo.png') }}">
-    <link rel="preconnect" href="https://use.typekit.net" crossorigin>
-    <link rel="stylesheet" href="https://use.typekit.net/ysp4tri.css">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.head')
 </head>
 <body>
+<div class="nav-progress" aria-hidden="true"></div>
 @php
     $me = auth()->user();
     $unread = $me ? $me->unreadNotifications()->count() : 0;
@@ -21,9 +14,7 @@
 
 <header class="app-header">
     <div class="container">
-        <a class="brand" href="{{ route('home') }}" aria-label="TrackScore — início">
-            <img src="{{ asset('assets/trackscore/icons/logo.png') }}" alt="" width="34" height="34"><span>TRACK<b>SCORE</b></span>
-        </a>
+        <a class="brand" href="{{ route('home') }}" aria-label="Track Score — início"><x-logo :size="28" /></a>
 
         <nav class="main-nav" aria-label="Principal">
             <a href="{{ route('home') }}" aria-current="{{ $is('home') }}">Início</a>
@@ -52,8 +43,12 @@
                 <div class="menu" data-menu>
                     <button class="icon-btn" type="button" data-menu-btn aria-expanded="false" aria-haspopup="true" aria-label="Menu da conta"><x-avatar :user="$me" class="sm" /></button>
                     <div class="menu-panel" data-menu-panel hidden>
+                        <div class="menu-user"><strong>{{ $me->shownName() }}</strong>{{ '@'.$me->username }}</div>
                         <a href="{{ route('profile') }}"><x-icon name="user" /> Meu perfil</a>
                         <a href="{{ route('reviews.index') }}"><x-icon name="star" /> Minhas avaliações</a>
+                        <a href="{{ route('library.index') }}"><x-icon name="library" /> Biblioteca</a>
+                        <a href="{{ route('lists.index') }}"><x-icon name="list" /> Listas</a>
+                        <a href="{{ route('community') }}"><x-icon name="users" /> Comunidade</a>
                         <a href="{{ route('library.index', ['aba' => 'favoritos']) }}"><x-icon name="heart" /> Favoritos</a>
                         <a href="{{ route('stats.index') }}"><x-icon name="chart" /> Estatísticas</a>
                         <a href="{{ route('notifications.index') }}"><x-icon name="bell" /> Notificações{{ $unread ? ' ('.$unread.')' : '' }}</a>
@@ -82,11 +77,12 @@
 
 <footer class="app-footer">
     <div class="container">
-        <span><strong>TrackScore</strong> · Your music, your history, your perspective.</span>
+        <span class="row" style="gap:14px"><x-logo :size="22" /><span class="tagline">Your music, your history, your perspective.</span></span>
         <nav aria-label="Rodapé">
             <a href="{{ route('discover') }}">Descobrir</a>
             <a href="{{ route('community') }}">Comunidade</a>
             <a href="{{ route('lists.index') }}">Listas</a>
+            <a href="{{ route('search') }}">Buscar</a>
         </nav>
     </div>
 </footer>

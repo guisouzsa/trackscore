@@ -1,0 +1,5 @@
+@extends('layouts.error')
+@section('title', 'Acesso negado')
+@section('code', '403')
+@section('heading', 'Você não tem acesso a isto')
+@section('message', 'Este conteúdo é privado ou você não tem permissão para vê-lo.')

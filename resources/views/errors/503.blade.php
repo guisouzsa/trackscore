@@ -1,0 +1,5 @@
+@extends('layouts.error')
+@section('title', 'Em manutenção')
+@section('code', '503')
+@section('heading', 'Voltamos já')
+@section('message', 'Estamos fazendo ajustes rápidos. Tente novamente em alguns minutos.')

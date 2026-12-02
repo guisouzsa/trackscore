@@ -1,0 +1,5 @@
+@extends('layouts.error')
+@section('title', 'Erro interno')
+@section('code', '500')
+@section('heading', 'Algo deu errado do nosso lado')
+@section('message', 'Já registramos o problema. Tente novamente em instantes.')
