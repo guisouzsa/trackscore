@@ -39,9 +39,14 @@ Route::get('/albuns/{album}', [CatalogController::class, 'album'])->name('albums
 Route::get('/musicas/{track}', [CatalogController::class, 'track'])->name('tracks.show');
 Route::get('/artistas/{artist}', [CatalogController::class, 'artist'])->name('artists.show');
 
-Route::get('/u/{user:username}', [ProfileController::class, 'show'])->name('profile.show');
-Route::get('/u/{user:username}/{which}', [ProfileController::class, 'connections'])->whereIn('which', ['seguidores', 'seguindo'])->name('profile.connections');
-Route::get('/u/{username}/listas/{slug}', [ListController::class, 'show'])->name('lists.show');
+// Perfis públicos: /@gui, /@gui/avaliacoes ... (o username nunca é chave de relacionamento; veja App\Support\Username)
+Route::get('/username/disponivel', [ProfileController::class, 'usernameAvailable'])->name('username.check')->middleware('throttle:40,1');
+Route::get('/@{user}', [ProfileController::class, 'show'])->name('profile.show');
+Route::get('/@{user}/{tab}', [ProfileController::class, 'show'])->whereIn('tab', ProfileController::TABS)->name('profile.tab');
+Route::get('/@{user}/{which}', [ProfileController::class, 'connections'])->whereIn('which', ['seguidores', 'seguindo'])->name('profile.connections');
+Route::get('/@{username}/listas/{slug}', [ListController::class, 'show'])->name('lists.show');
+// Endereços antigos (/u/...) continuam funcionando.
+Route::get('/u/{path}', fn (string $path) => redirect('/@'.$path, 301))->where('path', '.*');
 Route::get('/listas', [ListController::class, 'index'])->name('lists.index');
 
 // ---------------------------------------------------------------- autenticado
@@ -74,8 +79,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/favoritos/artistas/{artist}', [LibraryController::class, 'favoriteArtist'])->name('favorites.artist');
 
         // social
-        Route::post('/u/{user:username}/seguir', [SocialController::class, 'follow'])->name('follow');
-        Route::delete('/u/{user:username}/seguir', [SocialController::class, 'unfollow'])->name('unfollow');
+        Route::post('/@{user}/seguir', [SocialController::class, 'follow'])->name('follow');
+        Route::delete('/@{user}/seguir', [SocialController::class, 'unfollow'])->name('unfollow');
         Route::post('/avaliacoes/{review}/curtir', [SocialController::class, 'likeReview'])->name('reviews.like');
         Route::post('/avaliacoes/{review}/comentarios', [SocialController::class, 'commentReview'])->name('reviews.comment');
         Route::post('/listas/{list}/curtir', [SocialController::class, 'likeList'])->name('lists.like');

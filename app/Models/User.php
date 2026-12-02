@@ -18,7 +18,9 @@ class User extends Authenticatable
 
     /** Chaves de privacidade e valor padrão (true = público). */
     public const PRIVACY_DEFAULTS = [
-        'reviews' => true, 'favorites' => true, 'lists' => true, 'stats' => true, 'activity' => true, 'follows' => true,
+        'reviews' => true, 'favorites' => true, 'library' => true, 'lists' => true, 'stats' => true, 'activity' => true, 'follows' => true,
+        // Dados de reprodução do Spotify só ficam públicos se o próprio usuário optar.
+        'spotify' => false,
     ];
 
     protected $fillable = ['name', 'username', 'display_name', 'email', 'password', 'bio', 'avatar_url', 'banner_url', 'location', 'links', 'is_private', 'privacy', 'username_changed_at'];

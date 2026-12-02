@@ -3,63 +3,215 @@
 namespace App\Http\Controllers;
 
 use App\Models\Activity;
+use App\Models\Artist;
 use App\Models\LibraryEntry;
+use App\Models\Review;
+use App\Models\TrackReview;
 use App\Models\User;
+use App\Models\UsernameRedirect;
+use App\Rules\ValidUsername;
+use App\Services\Spotify\SpotifyStats;
+use App\Support\ReviewQuery;
+use App\Support\Username;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
+    public const TABS = ['visao-geral', 'avaliacoes', 'albuns', 'musicas', 'artistas', 'favoritos', 'biblioteca', 'listas', 'estatisticas', 'sobre'];
+
+    public const TAB_LABELS = [
+        'visao-geral' => 'Visão geral', 'avaliacoes' => 'Avaliações', 'albuns' => 'Álbuns', 'musicas' => 'Músicas', 'artistas' => 'Artistas',
+        'favoritos' => 'Favoritos', 'biblioteca' => 'Biblioteca', 'listas' => 'Listas', 'estatisticas' => 'Estatísticas', 'sobre' => 'Sobre',
+    ];
+
+    /** Seção de privacidade que protege cada aba. */
+    private const TAB_SECTION = [
+        'avaliacoes' => 'reviews', 'albuns' => 'reviews', 'musicas' => 'reviews', 'artistas' => 'reviews', 'favoritos' => 'favorites',
+        'biblioteca' => 'library', 'listas' => 'lists', 'estatisticas' => 'stats',
+    ];
+
     public function me(Request $request)
     {
         return redirect()->route('profile.show', $request->user()->username);
     }
 
-    public function show(Request $request, User $user)
+    public function usernameAvailable(Request $request)
+    {
+        $problem = Username::problem((string) $request->query('u'), $request->user());
+        return response()->json(['available' => $problem === null, 'username' => Username::normalize($request->query('u')), 'message' => $problem ?? 'Disponível.'])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    public function show(Request $request, User $user, SpotifyStats $spotify, string $tab = 'visao-geral')
     {
         $viewer = $request->user();
         $isMe = $viewer && $viewer->is($user);
         $locked = $user->is_private && ! $isMe && ! ($viewer && $viewer->isFollowing($user));
-        $can = fn ($section) => $user->showsSection($section, $viewer);
+        $can = fn (string $section) => $user->showsSection($section, $viewer);
+        $section = self::TAB_SECTION[$tab] ?? null;
+        $tabHidden = ! $locked && $section && ! $can($section);
 
         $user->loadCount(['followers', 'following']);
-        $data = ['user' => $user, 'isMe' => $isMe, 'locked' => $locked, 'can' => $can,
+        $counts = $this->counts($user, $isMe);
+        $data = [
+            'user' => $user, 'isMe' => $isMe, 'locked' => $locked, 'can' => $can, 'tab' => $tab, 'tabHidden' => $tabHidden,
+            'tabs' => self::TAB_LABELS,
             'isFollowing' => $viewer && ! $isMe ? $viewer->isFollowing($user) : false,
-            'albumCount' => $user->reviews()->count(), 'trackCount' => $user->trackReviews()->count(),
-            'avg' => round((float) $user->reviews()->avg('rating'), 2) ?: null];
+            'counts' => $counts,
+            'albumCount' => $counts['albums'], 'trackCount' => $counts['tracks'], 'avg' => $counts['avg'],
+            'spotifyConnected' => $user->spotifyConnection !== null && ($isMe || $can('spotify')),
+        ];
 
-        $data['highlights'] = $data['recent'] = $data['trackRecent'] = $data['lists'] = $data['favoriteArtists'] = $data['favoriteTracks'] = $data['favoriteAlbums'] = $data['activity'] = collect();
-        $data['nowListening'] = collect();
-
-        if (! $locked) {
-            if ($can('favorites')) {
-                $data['highlights'] = $user->favoriteAlbums()->with('artists')->wherePivotNotNull('highlight_position')->orderByPivot('highlight_position')->get();
-                $data['favoriteAlbums'] = $user->favoriteAlbums()->with('artists')->orderByPivot('created_at', 'desc')->limit(12)->get();
-                $data['favoriteArtists'] = $user->favoriteArtists()->orderByPivot('created_at', 'desc')->limit(10)->get();
-                $data['favoriteTracks'] = $user->favoriteTracks()->with(['artists', 'album'])->orderByPivot('created_at', 'desc')->limit(8)->get();
-            }
-            if ($can('reviews')) {
-                $data['recent'] = $user->reviews()->with('album.artists')->latest()->limit(8)->get();
-                $data['trackRecent'] = $user->trackReviews()->with('track.artists', 'track.album')->latest()->limit(6)->get();
-                $data['nowListening'] = LibraryEntry::with('album.artists')->where(['user_id' => $user->id, 'status' => 'listening'])->latest('updated_at')->limit(4)->get();
-            }
-            if ($can('lists')) {
-                $data['lists'] = $user->lists()->when(! $isMe, fn ($q) => $q->where('is_public', true))
-                    ->with(['user', 'albums' => fn ($a) => $a->limit(4)])->withCount(['albums', 'tracks', 'likes'])->latest()->limit(6)->get();
-            }
-            if ($can('activity')) {
-                $data['activity'] = Activity::with('user')->where('user_id', $user->id)->latest('created_at')->limit(10)->get();
-                $data['activity']->loadMorph('subject', [
-                    \App\Models\Review::class => ['album'], \App\Models\TrackReview::class => ['track'], \App\Models\MusicList::class => ['user'],
-                ]);
-            }
-        }
+        if (! $locked && ! $tabHidden) $data += $this->{'tab'.str_replace('-', '', ucwords($tab, '-'))}($request, $user, $isMe, $can, $spotify);
         return view('profile.show', $data);
     }
+
+    private function counts(User $user, bool $isMe): array
+    {
+        return [
+            'albums' => $user->reviews()->count(),
+            'tracks' => $user->trackReviews()->count(),
+            'avg' => round((float) $user->reviews()->avg('rating'), 2) ?: null,
+            'favAlbums' => $user->favoriteAlbums()->count(),
+            'favTracks' => $user->favoriteTracks()->count(),
+            'favArtists' => $user->favoriteArtists()->count(),
+            'lists' => $user->lists()->when(! $isMe, fn ($q) => $q->where('is_public', true))->count(),
+        ];
+    }
+
+    // ---------------------------------------------------------------- abas
+
+    private function tabVisaoGeral(Request $request, User $user, bool $isMe, \Closure $can): array
+    {
+        $d = ['highlights' => collect(), 'recent' => collect(), 'trackRecent' => collect(), 'lists' => collect(), 'favoriteArtists' => collect(), 'favoriteTracks' => collect(),
+            'favoriteAlbums' => collect(), 'activity' => collect(), 'nowListening' => collect(), 'topArtists' => collect(), 'distribution' => null];
+
+        if ($can('favorites')) {
+            $d['highlights'] = $user->favoriteAlbums()->with('artists')->wherePivotNotNull('highlight_position')->orderByPivot('highlight_position')->get();
+            $d['favoriteAlbums'] = $user->favoriteAlbums()->with('artists')->orderByPivot('created_at', 'desc')->limit(12)->get();
+            $d['favoriteArtists'] = $user->favoriteArtists()->orderByPivot('created_at', 'desc')->limit(10)->get();
+            $d['favoriteTracks'] = $user->favoriteTracks()->with(['artists', 'album'])->orderByPivot('created_at', 'desc')->limit(6)->get();
+        }
+        if ($can('reviews')) {
+            $d['recent'] = $user->reviews()->with('album.artists')->latest()->limit(6)->get();
+            $d['trackRecent'] = $user->trackReviews()->with('track.artists', 'track.album')->latest()->limit(5)->get();
+            $d['nowListening'] = LibraryEntry::with('album.artists')->where(['user_id' => $user->id, 'status' => 'listening'])->latest('updated_at')->limit(6)->get();
+            $d['topArtists'] = $this->reviewedArtists($user)->limit(6)->get();
+        }
+        if ($can('stats')) $d['distribution'] = Review::distribution($user->reviews());
+        if ($can('lists')) {
+            $d['lists'] = $user->lists()->when(! $isMe, fn ($q) => $q->where('is_public', true))
+                ->with(['user', 'albums' => fn ($a) => $a->limit(4)])->withCount(['albums', 'tracks', 'likes'])->latest()->limit(3)->get();
+        }
+        if ($can('activity')) {
+            $d['activity'] = Activity::with('user')->where('user_id', $user->id)->latest('created_at')->limit(8)->get();
+            $d['activity']->loadMorph('subject', [Review::class => ['album'], TrackReview::class => ['track'], \App\Models\MusicList::class => ['user']]);
+        }
+        return $d;
+    }
+
+    private function tabAvaliacoes(Request $request, User $user): array
+    {
+        $reviews = ReviewQuery::apply($user->reviews()->with('album.artists'), $user, $request)->paginate(20)->withQueryString();
+        return ['reviews' => $reviews, 'order' => ReviewQuery::order($request), 'filter' => ReviewQuery::filter($request),
+            'favIds' => $user->favoriteAlbums()->pluck('albums.id')->all(), 'ratings' => []];
+    }
+
+    private function tabAlbuns(Request $request, User $user): array
+    {
+        $reviews = ReviewQuery::apply($user->reviews()->with('album.artists'), $user, $request)->paginate(30)->withQueryString();
+        return ['reviews' => $reviews, 'order' => ReviewQuery::order($request), 'filter' => ReviewQuery::filter($request)];
+    }
+
+    private function tabMusicas(Request $request, User $user): array
+    {
+        $trackReviews = ReviewQuery::apply($user->trackReviews()->with('track.artists', 'track.album'), $user, $request, 'favorite_tracks', 'track_id')->paginate(25)->withQueryString();
+        return ['trackReviews' => $trackReviews, 'order' => ReviewQuery::order($request), 'filter' => ReviewQuery::filter($request),
+            'favTrackIds' => $user->favoriteTracks()->pluck('tracks.id')->all()];
+    }
+
+    private function tabArtistas(Request $request, User $user): array
+    {
+        return ['reviewedArtists' => $this->reviewedArtists($user)->limit(60)->get(), 'favoriteArtists' => $user->favoriteArtists()->orderByPivot('created_at', 'desc')->get()];
+    }
+
+    private function tabFavoritos(Request $request, User $user): array
+    {
+        return [
+            'favoriteAlbums' => $user->favoriteAlbums()->with('artists')->orderByPivot('created_at', 'desc')->get(),
+            'favoriteTracks' => $user->favoriteTracks()->with(['artists', 'album'])->orderByPivot('created_at', 'desc')->get(),
+            'favoriteArtists' => $user->favoriteArtists()->orderByPivot('created_at', 'desc')->get(),
+            'highlights' => $user->favoriteAlbums()->wherePivotNotNull('highlight_position')->pluck('albums.id')->all(),
+        ];
+    }
+
+    private function tabBiblioteca(Request $request, User $user): array
+    {
+        $statuses = LibraryEntry::STATUSES;
+        $status = array_key_exists((string) $request->query('status'), $statuses) ? $request->query('status') : null;
+        $sort = in_array($request->query('ordem'), ['recentes', 'titulo', 'artista', 'nota', 'ano'], true) ? $request->query('ordem') : 'recentes';
+
+        $q = LibraryEntry::query()->where('library_entries.user_id', $user->id)->with('album.artists')
+            ->leftJoin('albums', 'albums.id', '=', 'library_entries.album_id')
+            ->leftJoin('reviews', fn ($j) => $j->on('reviews.album_id', '=', 'library_entries.album_id')->where('reviews.user_id', $user->id))
+            ->select('library_entries.*', 'reviews.rating as my_rating')
+            ->when($status, fn ($q) => $q->where('library_entries.status', $status))
+            ->when($request->query('q'), fn ($q, $term) => $q->where('albums.title', 'like', '%'.addcslashes((string) $term, '%_\\').'%'));
+        match ($sort) {
+            'titulo' => $q->orderBy('albums.title'),
+            'artista' => $q->orderBy(DB::raw('(select name from artists join album_artist aa on aa.artist_id = artists.id where aa.album_id = albums.id order by aa.is_primary desc, aa.position limit 1)')),
+            'nota' => $q->orderByDesc('reviews.rating'),
+            'ano' => $q->orderByDesc('albums.release_year'),
+            default => $q->orderByDesc('library_entries.updated_at'),
+        };
+        $entries = $q->paginate(36)->withQueryString();
+        $favIds = $user->favoriteAlbums()->pluck('albums.id')->all();
+        $counts = LibraryEntry::where('user_id', $user->id)->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
+        return ['entries' => $entries, 'statusOk' => $status, 'libCounts' => $counts, 'sort' => $sort, 'term' => (string) $request->query('q'), 'favIds' => $favIds,
+            'favCount' => count($favIds)];
+    }
+
+    private function tabListas(Request $request, User $user, bool $isMe): array
+    {
+        return ['lists' => $user->lists()->when(! $isMe, fn ($q) => $q->where('is_public', true))->with(['user', 'albums' => fn ($a) => $a->limit(4)])
+            ->withCount(['albums', 'tracks', 'likes'])->latest()->get()];
+    }
+
+    private function tabEstatisticas(Request $request, User $user, bool $isMe, \Closure $can, SpotifyStats $spotify): array
+    {
+        $reviews = fn () => Review::where('user_id', $user->id);
+        $topGenres = DB::table('reviews')->join('album_genre', 'album_genre.album_id', '=', 'reviews.album_id')->join('genres', 'genres.id', '=', 'album_genre.genre_id')
+            ->where('reviews.user_id', $user->id)->selectRaw('genres.name, count(*) c')->groupBy('genres.name')->orderByDesc('c')->limit(8)->get();
+        $byYear = $reviews()->selectRaw("strftime('%Y', reviews.created_at) y, count(*) c")->groupBy('y')->orderBy('y')->pluck('c', 'y');
+        return [
+            'distribution' => Review::distribution($reviews()), 'topArtists' => $this->reviewedArtists($user)->limit(8)->get(), 'topGenres' => $topGenres, 'byYear' => $byYear,
+            'best' => $reviews()->with('album.artists')->orderByDesc('rating')->latest()->limit(5)->get(),
+            'spotify' => ($isMe || $can('spotify')) && $user->spotifyConnection ? $spotify->snapshot($user) : null,
+            'spotifyConfigured' => $spotify->configured(),
+        ];
+    }
+
+    private function tabSobre(): array
+    {
+        return [];
+    }
+
+    /** Artistas mais avaliados pelo usuário (álbuns), com contagem e média. */
+    private function reviewedArtists(User $user)
+    {
+        return Artist::query()
+            ->join('album_artist', fn ($j) => $j->on('album_artist.artist_id', '=', 'artists.id')->where('album_artist.is_primary', true))
+            ->join('reviews', fn ($j) => $j->on('reviews.album_id', '=', 'album_artist.album_id')->where('reviews.user_id', $user->id))
+            ->select('artists.*', DB::raw('count(reviews.id) as reviews_count'), DB::raw('avg(reviews.rating) as reviews_avg'))
+            ->groupBy('artists.id')->orderByDesc('reviews_count')->orderByDesc('reviews_avg');
+    }
+
+    // ---------------------------------------------------------------- seguidores
 
     public function connections(Request $request, User $user, string $which)
     {
@@ -70,42 +222,79 @@ class ProfileController extends Controller
         return view('profile.connections', compact('user', 'which', 'people', 'myFollowing'));
     }
 
+    // ---------------------------------------------------------------- configurações
+
     public function edit(Request $request)
     {
-        return view('profile.settings', ['user' => $request->user(), 'spotifyConfigured' => (bool) config('music.providers.spotify.enabled') && config('music.providers.spotify.redirect_uri')]);
+        $spotify = app(SpotifyStats::class);
+        return view('profile.settings', ['user' => $request->user(), 'spotifyConfigured' => $spotify->configured(), 'spotifyStatus' => $request->user()->spotifyConnection]);
     }
 
     public function update(Request $request)
     {
         $user = $request->user();
+        $requested = Username::normalize($request->input('username'));
+        $changing = $requested !== $user->username;
+
         $data = $request->validate([
             'display_name' => ['required', 'string', 'max:60'],
-            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', Rule::unique('users', 'username')->ignore($user->id)],
+            'username' => ['required', 'string', new ValidUsername($user)],
             'bio' => ['nullable', 'string', 'max:300'],
+            'location' => ['nullable', 'string', 'max:80'],
+            'links' => ['nullable', 'array', 'max:5'],
+            'links.*.label' => ['nullable', 'string', 'max:30'],
+            'links.*.url' => ['nullable', 'url:http,https', 'max:200'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000'],
+            'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=6000,max_height=3000'],
         ], [
-            'username.regex' => 'Use apenas letras minúsculas, números e _.', 'username.unique' => 'Este nome de usuário já está em uso.',
-            'avatar.max' => 'A imagem pode ter até 2 MB.', 'avatar.image' => 'Envie uma imagem JPG, PNG ou WebP.',
+            'avatar.max' => 'A foto pode ter até 2 MB.', 'avatar.image' => 'Envie uma imagem JPG, PNG ou WebP.', 'avatar.mimes' => 'Envie uma imagem JPG, PNG ou WebP.',
+            'banner.max' => 'O banner pode ter até 4 MB.', 'banner.image' => 'Envie uma imagem JPG, PNG ou WebP.', 'banner.mimes' => 'Envie uma imagem JPG, PNG ou WebP.',
+            'links.*.url.url' => 'Informe links completos, começando com http:// ou https://.',
         ]);
+
+        if ($changing && ($until = $user->usernameLockedUntil())) {
+            return back()->withInput()->withErrors(['username' => 'Você só pode trocar o nome de usuário novamente em '.$until->format('d/m/Y').'.']);
+        }
 
         $privacy = [];
         foreach (array_keys(User::PRIVACY_DEFAULTS) as $key) $privacy[$key] = $request->boolean('privacy_'.$key);
 
-        $attrs = ['display_name' => $data['display_name'], 'username' => $data['username'], 'bio' => $data['bio'] ?? null,
+        $links = collect($data['links'] ?? [])->filter(fn ($l) => ! empty($l['url']))
+            ->map(fn ($l) => ['label' => trim($l['label'] ?? '') ?: (parse_url($l['url'], PHP_URL_HOST) ?: 'Link'), 'url' => $l['url']])->values()->all();
+
+        $attrs = ['display_name' => $data['display_name'], 'bio' => $data['bio'] ?? null, 'location' => $data['location'] ?? null, 'links' => $links ?: null,
             'is_private' => $request->boolean('is_private'), 'privacy' => $privacy];
 
-        if ($file = $request->file('avatar')) {
-            $dir = public_path('uploads/avatars');
-            File::ensureDirectoryExists($dir);
-            $name = $user->id.'-'.bin2hex(random_bytes(6)).'.'.$file->guessExtension();
-            $file->move($dir, $name);
-            if ($user->avatar_url && str_starts_with($user->avatar_url, '/uploads/avatars/')) File::delete(public_path(ltrim($user->avatar_url, '/')));
-            $attrs['avatar_url'] = '/uploads/avatars/'.$name;
+        foreach (['avatar' => 'avatars', 'banner' => 'banners'] as $field => $folder) {
+            $column = $field.'_url';
+            if ($file = $request->file($field)) {
+                $dir = public_path('uploads/'.$folder);
+                File::ensureDirectoryExists($dir);
+                $name = $user->id.'-'.bin2hex(random_bytes(6)).'.'.$file->guessExtension();
+                $file->move($dir, $name);
+                $this->deleteUpload($user->{$column}, $folder);
+                $attrs[$column] = '/uploads/'.$folder.'/'.$name;
+            } elseif ($request->boolean('remove_'.$field)) {
+                $this->deleteUpload($user->{$column}, $folder);
+                $attrs[$column] = null;
+            }
         }
-        if ($request->boolean('remove_avatar') && ! $file) $attrs['avatar_url'] = null;
 
-        $user->update($attrs);
+        DB::transaction(function () use ($user, $attrs, $changing, $requested) {
+            if ($changing) {
+                // O nome antigo passa a redirecionar e fica reservado para este usuário.
+                UsernameRedirect::where('username', $requested)->where('user_id', $user->id)->delete();
+                UsernameRedirect::updateOrCreate(['username' => $user->username], ['user_id' => $user->id]);
+                $attrs += ['username' => $requested, 'username_changed_at' => now()];
+            }
+            $user->update($attrs);
+        });
         return redirect()->route('settings.edit')->with('status', 'Perfil atualizado.');
+    }
+
+    private function deleteUpload(?string $url, string $folder): void
+    {
+        if ($url && str_starts_with($url, '/uploads/'.$folder.'/')) File::delete(public_path(ltrim($url, '/')));
     }
 
     public function updatePassword(Request $request)
