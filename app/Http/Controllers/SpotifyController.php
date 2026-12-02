@@ -4,37 +4,41 @@ namespace App\Http\Controllers;
 
 use App\Services\Spotify\SpotifyStats;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 class SpotifyController extends Controller
 {
     public function connect(Request $request, SpotifyStats $spotify)
     {
         if (! $spotify->configured()) return redirect()->route('settings.edit')->with('error', 'A integração com o Spotify não está configurada neste servidor.');
-        $state = Str::random(40);
-        $request->session()->put('spotify_state', $state);
-        return redirect()->away($spotify->authorizeUrl($state));
+        $auth = $spotify->beginAuthorization();
+        // state (anti-CSRF) e code_verifier (PKCE) ficam só na sessão do servidor.
+        $request->session()->put('spotify_oauth', ['state' => $auth['state'], 'verifier' => $auth['verifier']]);
+        return redirect()->away($auth['url']);
     }
 
     public function callback(Request $request, SpotifyStats $spotify)
     {
-        $expected = $request->session()->pull('spotify_state');
-        if (! $expected || ! hash_equals($expected, (string) $request->query('state'))) {
+        $stored = $request->session()->pull('spotify_oauth');
+        if (! $stored || ! hash_equals($stored['state'], (string) $request->query('state'))) {
             return redirect()->route('settings.edit')->with('error', 'Não foi possível validar a conexão com o Spotify. Tente novamente.');
         }
         if ($request->query('error') || ! $request->query('code')) {
             return redirect()->route('settings.edit')->with('error', 'Você não autorizou a conexão com o Spotify.');
         }
-        $ok = $spotify->exchange($request->user(), (string) $request->query('code'));
-        Cache::forget('spotify:top:'.$request->user()->id);
-        return redirect()->route('stats.index')->with($ok ? 'status' : 'error', $ok ? 'Spotify conectado.' : 'Falha ao conectar com o Spotify.');
+        $ok = $spotify->exchange($request->user(), (string) $request->query('code'), $stored['verifier']);
+        return redirect()->route('settings.edit')->with($ok ? 'status' : 'error', $ok ? 'Spotify conectado.' : 'Falha ao conectar com o Spotify.');
     }
 
-    public function disconnect(Request $request)
+    public function sync(Request $request, SpotifyStats $spotify)
     {
-        $request->user()->spotifyConnection?->delete();
-        Cache::forget('spotify:top:'.$request->user()->id);
-        return back()->with('status', 'Spotify desconectado e tokens removidos.');
+        abort_unless($request->user()->spotifyConnection, 404);
+        $snapshot = $spotify->snapshot($request->user(), refresh: true);
+        return back()->with($snapshot['error'] ? 'error' : 'status', $snapshot['error'] ?? 'Estatísticas do Spotify atualizadas.');
+    }
+
+    public function disconnect(Request $request, SpotifyStats $spotify)
+    {
+        $spotify->disconnect($request->user());
+        return back()->with('status', 'Spotify desconectado e tokens removidos. Para revogar o acesso também no Spotify, use spotify.com/account/apps.');
     }
 }

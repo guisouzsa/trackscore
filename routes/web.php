@@ -107,5 +107,6 @@ Route::middleware('auth')->group(function () {
     // Spotify (opcional)
     Route::get('/spotify/conectar', [SpotifyController::class, 'connect'])->name('spotify.connect');
     Route::get('/spotify/retorno', [SpotifyController::class, 'callback'])->name('spotify.callback');
+    Route::post('/spotify/sincronizar', [SpotifyController::class, 'sync'])->name('spotify.sync')->middleware('throttle:6,1');
     Route::delete('/spotify', [SpotifyController::class, 'disconnect'])->name('spotify.disconnect');
 });

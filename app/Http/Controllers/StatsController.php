@@ -41,7 +41,7 @@ class StatsController extends Controller
             'best' => $reviews()->with('album.artists')->orderByDesc('rating')->latest()->limit(5)->get(),
             'latest' => $reviews()->with('album.artists')->latest()->limit(5)->get(),
             'favorites' => $user->favoriteAlbums()->count(),
-            'spotify' => $spotify->forUser($user),
+            'spotify' => $spotify->snapshot($user),
         ]);
     }
 

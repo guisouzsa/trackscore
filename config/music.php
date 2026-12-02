@@ -25,6 +25,7 @@ return [
         'wikipedia' => ['enabled' => env('WIKIPEDIA_ENABLED', true), 'timeout' => 5, 'per_minute' => 60],
         // Opcional: só ativa com credenciais. Veja docs/api-audit.md (modo de desenvolvimento restrito).
         'spotify' => [
+            // 'enabled' = busca no catálogo (client credentials, exige secret). A conexão da conta do usuário usa PKCE e só precisa de client_id + redirect_uri.
             'enabled' => (bool) (env('SPOTIFY_CLIENT_ID') && env('SPOTIFY_CLIENT_SECRET')),
             'client_id' => env('SPOTIFY_CLIENT_ID'),
             'client_secret' => env('SPOTIFY_CLIENT_SECRET'),
