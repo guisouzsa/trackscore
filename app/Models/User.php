@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\Username;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -17,7 +21,16 @@ class User extends Authenticatable
         'reviews' => true, 'favorites' => true, 'lists' => true, 'stats' => true, 'activity' => true, 'follows' => true,
     ];
 
-    protected $fillable = ['name', 'username', 'display_name', 'email', 'password', 'bio', 'avatar_url', 'is_private', 'privacy'];
+    protected $fillable = ['name', 'username', 'display_name', 'email', 'password', 'bio', 'avatar_url', 'banner_url', 'location', 'links', 'is_private', 'privacy', 'username_changed_at'];
+
+    /** Cada conta nasce com um UUID permanente; o username é sempre gravado normalizado (minúsculo). */
+    protected static function booted(): void
+    {
+        static::creating(function (self $user) {
+            $user->uuid ??= (string) Str::uuid();
+            if ($user->username) $user->username = Username::normalize($user->username);
+        });
+    }
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -28,10 +41,35 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_private' => 'boolean',
             'privacy' => 'array',
+            'links' => 'array',
+            'username_changed_at' => 'datetime',
         ];
     }
 
     public function getRouteKeyName(): string { return 'username'; }
+
+    /** Resolve /@Nome sem diferenciar maiúsculas e redireciona usernames antigos para o atual. */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $name = Username::normalize($value);
+        if ($user = static::whereRaw('lower(username) = ?', [$name])->first()) return $user;
+        if ($old = UsernameRedirect::with('user')->where('username', $name)->first()) {
+            $uri = preg_replace('~@'.preg_quote((string) $value, '~').'~i', '@'.$old->user->username, request()->getRequestUri(), 1);
+            throw new HttpResponseException(redirect($uri, 301));
+        }
+        return null;
+    }
+
+    public function profileUrl(string $tab = ''): string
+    {
+        return $tab ? route('profile.tab', [$this->username, $tab]) : route('profile.show', [$this->username]);
+    }
+
+    public function usernameLockedUntil(): ?Carbon
+    {
+        $until = $this->username_changed_at?->copy()->addDays(Username::COOLDOWN_DAYS);
+        return $until && $until->isFuture() ? $until : null;
+    }
 
     public function reviews() { return $this->hasMany(Review::class); }
     public function trackReviews() { return $this->hasMany(TrackReview::class); }
