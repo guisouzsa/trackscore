@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\ListController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
@@ -41,6 +42,7 @@ Route::get('/descobrir', [DiscoverController::class, 'index'])->name('discover')
 Route::get('/buscar', [SearchController::class, 'index'])->name('search');
 Route::get('/buscar/sugestoes', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 
+Route::get('/midia/{kind}/{user}/{v}', [MediaController::class, 'show'])->whereNumber('user')->name('media.user')->middleware('throttle:240,1');
 Route::get('/imagem', [CoverProxyController::class, 'show'])->name('image.proxy')->middleware('throttle:120,1');
 Route::get('/d/{source}/{kind}/{id}', [CatalogController::class, 'resolve'])->name('catalog.resolve')->middleware('throttle:30,1');
 Route::get('/albuns/{album}', [CatalogController::class, 'album'])->name('albums.show');

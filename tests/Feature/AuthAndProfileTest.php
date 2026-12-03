@@ -68,9 +68,10 @@ class AuthAndProfileTest extends TestCase
         $this->actingAs($user)->put(route('settings.update'), $base + ['avatar' => UploadedFile::fake()->create('grande.png', 3000, 'image/png')])->assertSessionHasErrors('avatar');
         $this->actingAs($user)->put(route('settings.update'), $base + ['avatar' => UploadedFile::fake()->createWithContent('ok.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='))])->assertSessionHasNoErrors();
         $path = $user->fresh()->avatar_url;
-        $this->assertStringStartsWith('/uploads/avatars/', $path);
-        $this->assertFileExists(public_path(ltrim($path, '/')));
-        File::delete(public_path(ltrim($path, '/')));
+        $this->assertStringStartsWith('/midia/avatar/'.$user->id.'/', $path);
+        $this->get($path)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->assertDatabaseHas('user_images', ['user_id' => $user->id, 'kind' => 'avatar']);
+        $this->assertDirectoryDoesNotExist(public_path('uploads/avatars/'.basename($path)));
     }
 
     public function test_password_change_requires_current_password(): void

@@ -29,7 +29,8 @@ class ProfilePersonalizationTest extends TestCase
         $res->assertSessionHasNoErrors();
 
         $user->refresh();
-        $this->assertStringStartsWith('/uploads/banners/', $user->banner_url);
+        $this->assertStringStartsWith('/midia/banner/'.$user->id.'/', $user->banner_url);
+        $this->get($user->banner_url)->assertOk();
         $this->assertSame(20, $user->banner_position);
         $this->assertSame('rosa', $user->accent);
 
@@ -40,6 +41,8 @@ class ProfilePersonalizationTest extends TestCase
         // remover o banner volta ao padrão
         $this->actingAs($user)->put(route('settings.update'), $this->payload($user, ['remove_banner' => 1]))->assertSessionHasNoErrors();
         $this->assertNull($user->fresh()->banner_url);
+        $this->assertDatabaseMissing('user_images', ['user_id' => $user->id, 'kind' => 'banner']);
+        $this->get($user->banner_url ?? '/midia/banner/'.$user->id.'/x')->assertNotFound();
     }
 
     public function test_invalid_banner_accent_and_links_are_rejected(): void

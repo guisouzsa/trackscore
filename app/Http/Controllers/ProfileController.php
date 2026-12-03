@@ -8,6 +8,7 @@ use App\Models\LibraryEntry;
 use App\Models\Review;
 use App\Models\TrackReview;
 use App\Models\User;
+use App\Models\UserImage;
 use App\Models\UsernameRedirect;
 use App\Rules\ValidUsername;
 use App\Services\Spotify\SpotifyStats;
@@ -296,32 +297,23 @@ class ProfileController extends Controller
             'accent' => $data['accent'] ?? null, 'banner_position' => (int) ($data['banner_position'] ?? 50),
             'is_private' => $request->boolean('is_private'), 'privacy' => $privacy];
 
-        // A imagem antiga só é apagada DEPOIS que o banco confirmou a nova (se algo falhar, nada se perde).
+        // Foto e banner ficam no banco, na mesma transação do perfil: ou tudo é salvo, ou nada muda.
         $obsolete = [];
-        $created = [];
-        foreach (['avatar' => 'avatars', 'banner' => 'banners'] as $field => $folder) {
-            $column = $field.'_url';
-            if ($file = $request->file($field)) {
-                $dir = public_path('uploads/'.$folder);
-                File::ensureDirectoryExists($dir);
-                $name = $user->id.'-'.bin2hex(random_bytes(6)).'.'.$file->guessExtension();
-                $file->move($dir, $name);
-                $created[] = [$dir.'/'.$name];
-                $obsolete[] = [$user->{$column}, $folder];
-                $attrs[$column] = '/uploads/'.$folder.'/'.$name;
-            } elseif ($request->boolean('remove_'.$field)) {
-                $obsolete[] = [$user->{$column}, $folder];
-                $attrs[$column] = null;
+        DB::transaction(function () use ($request, $user, &$attrs, &$obsolete, $changing, $requested) {
+            foreach (['avatar', 'banner'] as $field) {
+                $column = $field.'_url';
+                if ($file = $request->file($field)) {
+                    if (str_starts_with((string) $user->{$column}, '/uploads/')) $obsolete[] = [$user->{$column}, $field.'s'];
+                    $attrs[$column] = UserImage::storeUpload($user->id, $field, $file);
+                } elseif ($request->boolean('remove_'.$field)) {
+                    if (str_starts_with((string) $user->{$column}, '/uploads/')) $obsolete[] = [$user->{$column}, $field.'s'];
+                    UserImage::where('user_id', $user->id)->where('kind', $field)->delete();
+                    $attrs[$column] = null;
+                }
             }
-        }
-
-        try {
             $this->saveProfile($user, $attrs, $changing, $requested);
-        } catch (\Throwable $e) {
-            foreach ($created as [$path]) File::delete($path);   // desfaz só o que acabou de ser enviado
-            throw $e;
-        }
-        foreach ($obsolete as [$url, $folder]) $this->deleteUpload($url, $folder);
+        });
+        foreach ($obsolete as [$url, $folder]) $this->deleteUpload($url, $folder);   // só arquivos legados em disco
 
         if ($request->expectsJson()) {
             session()->flash('status', 'Perfil atualizado.');
