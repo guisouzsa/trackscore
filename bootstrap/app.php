@@ -11,7 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Atrás do proxy do Render (HTTPS termina lá): confia nos cabeçalhos X-Forwarded-*.
+        $middleware->trustProxies(at: '*');
+        $middleware->append(\App\Http\Middleware\RequestContext::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

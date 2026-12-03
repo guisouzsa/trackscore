@@ -17,13 +17,21 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /** Chaves de privacidade e valor padrão (true = público). */
+    /** Cores de destaque disponíveis no perfil (nome => hex). */
+    public const ACCENTS = ['azul' => '#1f5fd6', 'indigo' => '#4f46e5', 'roxo' => '#7048e8', 'rosa' => '#d6336c', 'laranja' => '#e8590c', 'verde' => '#0f9d6b', 'grafite' => '#343a40'];
+
+    public function accentHex(): ?string
+    {
+        return self::ACCENTS[$this->accent] ?? null;
+    }
+
     public const PRIVACY_DEFAULTS = [
         'reviews' => true, 'favorites' => true, 'library' => true, 'lists' => true, 'stats' => true, 'activity' => true, 'follows' => true,
         // Dados de reprodução do Spotify só ficam públicos se o próprio usuário optar.
         'spotify' => false,
     ];
 
-    protected $fillable = ['name', 'username', 'display_name', 'email', 'password', 'bio', 'avatar_url', 'banner_url', 'location', 'links', 'is_private', 'privacy', 'username_changed_at'];
+    protected $fillable = ['name', 'username', 'display_name', 'email', 'password', 'bio', 'avatar_url', 'banner_url', 'location', 'links', 'is_private', 'privacy', 'username_changed_at', 'accent', 'banner_position', 'card_prefs'];
 
     /** Cada conta nasce com um UUID permanente; o username é sempre gravado normalizado (minúsculo). */
     protected static function booted(): void
@@ -44,6 +52,7 @@ class User extends Authenticatable
             'is_private' => 'boolean',
             'privacy' => 'array',
             'links' => 'array',
+            'card_prefs' => 'array',
             'username_changed_at' => 'datetime',
         ];
     }

@@ -123,6 +123,7 @@
                         </div>
                     </form>
                     @if($myReview)
+                        <a class="btn btn-ghost btn-sm" style="margin-top:var(--s-3)" href="{{ route('cards.album', $myReview) }}"><x-icon name="share" /> Criar card</a>
                         <form method="POST" action="{{ route('reviews.destroy', $myReview) }}" style="margin-top:var(--s-3)" data-confirm="Sua nota e sua opinião sobre este lançamento serão removidas." data-confirm-title="Excluir avaliação?">@csrf @method('DELETE')
                             <button class="btn btn-danger btn-sm" type="submit"><x-icon name="trash" /> Excluir minha avaliação</button></form>
                     @endif

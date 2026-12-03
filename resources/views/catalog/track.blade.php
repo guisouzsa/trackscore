@@ -56,6 +56,7 @@
                         @if($albumReview)<span class="muted" style="margin-left:12px;font-size:.88rem">Sua nota do álbum: ★ {{ number_format($albumReview->rating, 1, ',', '') }} — a nota da música é independente.</span>@endif
                     </form>
                     @if($myReview)
+                        <a class="btn btn-ghost btn-sm" style="margin-top:var(--s-3)" href="{{ route('cards.track', $myReview) }}"><x-icon name="share" /> Criar card</a>
                         <form method="POST" action="{{ route('track_reviews.destroy', $myReview) }}" style="margin-top:var(--s-3)" data-confirm="Sua nota e seu comentário sobre esta música serão removidos." data-confirm-title="Excluir avaliação da música?">@csrf @method('DELETE')
                             <button class="btn btn-danger btn-sm" type="submit"><x-icon name="trash" /> Excluir</button></form>
                     @endif

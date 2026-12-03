@@ -12,15 +12,11 @@ use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
-    /** Minhas avaliações (álbuns e músicas). */
+    /** As avaliações vivem na aba Avaliações do perfil; este endereço continua funcionando. */
     public function index(Request $request)
     {
-        $user = $request->user();
-        $order = $request->query('ordem', 'recentes');
-        $reviews = $user->reviews()->with('album.artists')->withCount(['likes', 'comments'])
-            ->when($order === 'nota', fn ($q) => $q->orderByDesc('rating'))->latest()->paginate(18, ['*'], 'albuns')->withQueryString();
-        $trackReviews = $user->trackReviews()->with('track.artists', 'track.album')->latest()->paginate(12, ['*'], 'musicas')->withQueryString();
-        return view('reviews.index', compact('reviews', 'trackReviews', 'order'));
+        $order = $request->query('ordem') === 'nota' ? 'melhores' : $request->query('ordem');
+        return redirect()->route('profile.tab', [$request->user()->username, 'avaliacoes'] + array_filter(['ordem' => $order, 'filtro' => $request->query('filtro')]));
     }
 
     /** Compatibilidade: antiga tela de "criar avaliação" agora é a busca unificada. */

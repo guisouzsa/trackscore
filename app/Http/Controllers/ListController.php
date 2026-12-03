@@ -44,7 +44,7 @@ class ListController extends Controller
         $this->authorize('view', $list);
         $list->load(['user', 'albums.artists', 'tracks.artists', 'tracks.album']);
         $me = $request->user();
-        $comments = $list->comments()->whereNull('parent_id')->with(['user', 'replies.user'])->oldest()->get();
+        $comments = $list->comments()->whereNull('parent_id')->with(['user', 'likes', 'replies.user'])->oldest()->get();
 
         return view('lists.show', [
             'list' => $list, 'likes' => $list->likes()->count(), 'liked' => $me ? $list->likes()->whereKey($me->id)->exists() : false,

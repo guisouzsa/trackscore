@@ -23,7 +23,9 @@ use Illuminate\Support\Facades\Log;
  */
 class SpotifyStats
 {
-    public const SCOPES = 'user-top-read user-read-recently-played';
+    public const SCOPES = 'user-top-read user-read-recently-played user-read-currently-playing';
+    /** Período extra, calculado localmente a partir das reproduções recentes (o Spotify não tem top semanal). */
+    public const WEEK = 'week';
     public const RANGES = ['short_term' => 'Últimas 4 semanas', 'medium_term' => 'Últimos 6 meses', 'long_term' => 'Último ano'];
     private const API = 'https://api.spotify.com/v1';
     private const ACCOUNTS = 'https://accounts.spotify.com';
@@ -142,9 +144,49 @@ class SpotifyStats
         return $data;
     }
 
+    /**
+     * O que a conta está ouvindo agora (cache de 30 s; só resultados bem-sucedidos entram no cache).
+     * state: playing | paused | idle | needs_scope (conexão antiga, sem a permissão) | error. null = sem conexão.
+     *
+     * @return array{state:string,track:?array}|null
+     */
+    public function nowPlaying(User $user): ?array
+    {
+        $connection = $user->spotifyConnection;
+        if (! $connection) return null;
+        if (! str_contains((string) $connection->scope, 'user-read-currently-playing')) return ['state' => 'needs_scope', 'track' => null];
+
+        $key = 'spotify:now:'.$user->id;
+        if ($cached = Cache::get($key)) return $cached;
+
+        $token = $this->freshToken($connection);
+        if (! $token) return ['state' => 'error', 'track' => null];
+        try {
+            $res = Http::withToken($token)->timeout(5)->get(self::API.'/me/player/currently-playing', ['additional_types' => 'episode']);
+            if ($res->status() === 401 && ($token = $this->freshToken($connection, true))) {
+                $res = Http::withToken($token)->timeout(5)->get(self::API.'/me/player/currently-playing', ['additional_types' => 'episode']);
+            }
+        } catch (\Throwable) {
+            return ['state' => 'error', 'track' => null];
+        }
+
+        if ($res->status() === 204) $result = ['state' => 'idle', 'track' => null];
+        elseif ($res->successful() && ($item = $res->json('item'))) {
+            $track = $this->track($item + ['artists' => $item['artists'] ?? [['name' => $item['show']['name'] ?? '']]]);
+            if ($track && empty($item['album']['images']) && ! empty($item['images'])) $track['image'] = $item['images'][1]['url'] ?? $item['images'][0]['url'] ?? null;
+            $result = $track ? ['state' => $res->json('is_playing') ? 'playing' : 'paused', 'track' => $track] : ['state' => 'idle', 'track' => null];
+        } elseif ($res->successful()) $result = ['state' => 'idle', 'track' => null];
+        else {
+            Log::info('[spotify] now playing falhou', ['status' => $res->status()]);
+            return ['state' => $res->status() === 403 ? 'needs_scope' : 'error', 'track' => null];
+        }
+        Cache::put($key, $result, 30);
+        return $result;
+    }
+
     private function fetch(SpotifyConnection $connection): array
     {
-        $empty = ['error' => null, 'error_code' => null, 'synced_at' => null, 'ranges' => [], 'recent' => [], 'recent_artists' => [], 'recent_tracks' => []];
+        $empty = ['week' => null, 'error' => null, 'error_code' => null, 'synced_at' => null, 'ranges' => [], 'recent' => [], 'recent_artists' => [], 'recent_tracks' => []];
         $token = $this->freshToken($connection);
         if (! $token) return ['error' => 'A conexão com o Spotify expirou ou foi revogada. Conecte novamente.', 'error_code' => 'reauth'] + $empty;
 
@@ -184,11 +226,29 @@ class SpotifyStats
         })->filter()->values();
 
         return [
+            'week' => $this->week($recent),
             'error' => null, 'error_code' => null, 'synced_at' => now()->toIso8601String(), 'ranges' => $ranges, 'recent' => $recent->take(20)->all(),
             // "Mais presentes" calculados sobre as últimas reproduções que a API devolve (no máximo 50), não sobre todo o histórico.
             'recent_artists' => $recent->flatMap(fn ($t) => [$t['artist']])->filter()->countBy()->sortDesc()->take(8)->map(fn ($c, $n) => ['name' => $n, 'count' => $c])->values()->all(),
             'recent_tracks' => $recent->groupBy(fn ($t) => $t['name'].'|'.$t['artist'])->map(fn ($g) => ['name' => $g[0]['name'], 'artist' => $g[0]['artist'], 'image' => $g[0]['image'], 'url' => $g[0]['url'], 'count' => $g->count()])
                 ->sortByDesc('count')->take(8)->values()->all(),
+        ];
+    }
+
+    /**
+     * "Semana": reproduções dos últimos 7 dias entre as até 50 que a API devolve.
+     * 'partial' = true quando as 50 não alcançam 7 dias para trás (a semana pode ter tido mais reproduções do que as contadas).
+     */
+    private function week(\Illuminate\Support\Collection $recent): array
+    {
+        $since = now()->subDays(7);
+        $inWeek = $recent->filter(fn ($t) => ! empty($t['played_at']) && \Illuminate\Support\Carbon::parse($t['played_at'])->gte($since))->values();
+        $oldest = $recent->last()['played_at'] ?? null;
+        return [
+            'plays' => $inWeek->count(),
+            'partial' => $recent->count() >= 50 && $oldest && \Illuminate\Support\Carbon::parse($oldest)->gte($since),
+            'artists' => $inWeek->filter(fn ($t) => $t['artist'])->groupBy('artist')->map(fn ($g, $n) => ['name' => $n, 'count' => $g->count(), 'image' => $g->first()['image']])->sortByDesc('count')->take(10)->values()->all(),
+            'tracks' => $inWeek->groupBy(fn ($t) => $t['name'].'|'.$t['artist'])->map(fn ($g) => ['name' => $g[0]['name'], 'artist' => $g[0]['artist'], 'image' => $g[0]['image'], 'url' => $g[0]['url'], 'count' => $g->count()])->sortByDesc('count')->take(10)->values()->all(),
         ];
     }
 

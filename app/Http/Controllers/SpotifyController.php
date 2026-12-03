@@ -7,6 +7,18 @@ use Illuminate\Http\Request;
 
 class SpotifyController extends Controller
 {
+    /** Aba própria do Spotify (navbar): ouvindo agora + estatísticas de reprodução da conta conectada. */
+    public function index(Request $request, SpotifyStats $spotify)
+    {
+        $user = $request->user();
+        return view('spotify.index', [
+            'user' => $user, 'isMe' => true,
+            'spotify' => $user->spotifyConnection ? $spotify->snapshot($user) : null,
+            'spotifyConfigured' => $spotify->configured(),
+            'nowPlaying' => $spotify->nowPlaying($user),
+        ]);
+    }
+
     public function connect(Request $request, SpotifyStats $spotify)
     {
         if (! $spotify->configured()) return redirect()->route('settings.edit')->with('error', 'A integração com o Spotify não está configurada neste servidor.');

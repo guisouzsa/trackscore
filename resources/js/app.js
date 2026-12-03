@@ -1,4 +1,9 @@
 /* TrackScore — comportamento de interface (sem dependências). */
+import './toasts.js';
+import './confirm.js';
+import './notifications.js';
+import './forms.js';
+import './responsive.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -26,29 +31,6 @@ $$('[data-menu]').forEach((menu) => {
     document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 });
-
-/* ---------- Toasts ---------- */
-$$('.toast').forEach((t) => {
-    $('button', t)?.addEventListener('click', () => t.remove());
-    if (!t.classList.contains('err')) setTimeout(() => t.remove(), 6000);
-});
-
-/* ---------- Confirmação antes de ações destrutivas ---------- */
-const dlg = $('#confirm-dialog');
-if (dlg) {
-    let pending = null;
-    document.addEventListener('submit', (e) => {
-        const form = e.target;
-        if (!form.matches('[data-confirm]') || form.dataset.confirmed) return;
-        e.preventDefault();
-        pending = form;
-        $('[data-confirm-title]', dlg).textContent = form.dataset.confirmTitle || 'Tem certeza?';
-        $('[data-confirm-text]', dlg).textContent = form.dataset.confirm;
-        dlg.showModal();
-    });
-    $('[data-confirm-yes]', dlg)?.addEventListener('click', () => { dlg.close(); if (pending) { pending.dataset.confirmed = '1'; pending.requestSubmit(); } });
-    $('[data-confirm-no]', dlg)?.addEventListener('click', () => { dlg.close(); pending = null; });
-}
 
 /* ---------- Estado de envio (feedback imediato, evita duplo clique) ---------- */
 document.addEventListener('submit', (e) => {

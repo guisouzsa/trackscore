@@ -25,3 +25,5 @@ Thumbs.db
 /public/uploads/avatars/*
 !/public/uploads/avatars/.gitkeep
 /storage/backups
+/public/uploads/banners/*
+!/public/uploads/banners/.gitkeep

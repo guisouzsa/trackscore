@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Review;
 use App\Models\TrackReview;
 use App\Services\Spotify\SpotifyStats;
+use App\Support\Sql;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +24,7 @@ class StatsController extends Controller
 
         $distribution = Review::distribution($reviews());
 
-        $monthly = $reviews()->selectRaw("strftime('%Y-%m', reviews.created_at) m, count(*) c")->groupBy('m')->orderBy('m')->pluck('c', 'm');
+        $monthly = $reviews()->selectRaw(Sql::yearMonth('reviews.created_at').' m, count(*) c')->groupBy('m')->orderBy('m')->pluck('c', 'm');
         $topArtists = DB::table('reviews')->join('album_artist', fn ($j) => $j->on('album_artist.album_id', '=', 'reviews.album_id')->where('album_artist.is_primary', true))
             ->join('artists', 'artists.id', '=', 'album_artist.artist_id')->where('reviews.user_id', $user->id)
             ->when($year, fn ($q) => $q->whereYear('reviews.created_at', $year))
@@ -32,7 +33,7 @@ class StatsController extends Controller
             ->where('reviews.user_id', $user->id)->when($year, fn ($q) => $q->whereYear('reviews.created_at', $year))
             ->selectRaw('genres.name, count(*) c')->groupBy('genres.name')->orderByDesc('c')->limit(8)->get();
 
-        $years = Review::where('user_id', $user->id)->selectRaw("strftime('%Y', created_at) y")->distinct()->orderByDesc('y')->pluck('y');
+        $years = Review::where('user_id', $user->id)->selectRaw(Sql::year('created_at').' y')->distinct()->orderByDesc('y')->pluck('y');
 
         return view('stats.index', [
             'year' => $year, 'years' => $years, 'totalAlbums' => $reviews()->count(), 'totalTracks' => $tracks()->count(),
@@ -41,7 +42,7 @@ class StatsController extends Controller
             'best' => $reviews()->with('album.artists')->orderByDesc('rating')->latest()->limit(5)->get(),
             'latest' => $reviews()->with('album.artists')->latest()->limit(5)->get(),
             'favorites' => $user->favoriteAlbums()->count(),
-            'spotify' => $spotify->snapshot($user),
+            'spotify' => $user->spotifyConnection,
         ]);
     }
 

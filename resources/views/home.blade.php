@@ -2,23 +2,7 @@
 @section('content')
 <div class="container page">
 @guest
-    <section class="hero">
-        <div class="hero-art" aria-hidden="true">
-            @foreach(array_slice($trending, 0, 9) as $a)<x-cover :src="$a['cover']" :size="250" alt="" />@endforeach
-        </div>
-        <p class="eyebrow">TrackScore</p>
-        <h1>Your music, <em>your history</em>, your perspective.</h1>
-        <p>Avalie álbuns e músicas, monte listas, descubra artistas e acompanhe o que a comunidade está ouvindo — tudo em um catálogo compartilhado.</p>
-        <div class="actions">
-            <a class="btn btn-light" href="{{ route('register') }}">Criar conta grátis</a>
-            <a class="btn btn-ghost" href="{{ route('discover') }}">Explorar o catálogo</a>
-        </div>
-        <div class="stat-row">
-            <div><strong>{{ number_format($stats['albums'], 0, ',', '.') }}</strong><span>álbuns no catálogo</span></div>
-            <div><strong>{{ number_format($stats['reviews'], 0, ',', '.') }}</strong><span>avaliações</span></div>
-            <div><strong>{{ number_format($stats['users'], 0, ',', '.') }}</strong><span>pessoas</span></div>
-        </div>
-    </section>
+    @include('partials.landing')
 @else
     <div class="page-head" style="margin-bottom:var(--s-5)">
         <div>
@@ -28,6 +12,17 @@
         </div>
         <a class="btn btn-primary" href="{{ route('search') }}"><x-icon name="search" /> Buscar para avaliar</a>
     </div>
+
+    {{-- Atalhos: as funções que saíram da barra de navegação --}}
+    <nav class="shortcuts" aria-label="Atalhos">
+        <a href="{{ auth()->user()->profileUrl('favoritos') }}"><x-icon name="heart" /> Favoritos</a>
+        <a href="{{ auth()->user()->profileUrl('biblioteca') }}"><x-icon name="library" /> Biblioteca</a>
+        <a href="{{ route('lists.index') }}"><x-icon name="list" /> Minhas listas</a>
+        <a href="{{ route('stats.index') }}"><x-icon name="chart" /> Estatísticas</a>
+        <a href="{{ route('spotify.index') }}"><x-icon name="headphones" /> Spotify</a>
+        <a href="{{ route('profile') }}"><x-icon name="user" /> Meu perfil</a>
+        <a href="{{ route('settings.edit') }}"><x-icon name="settings" /> Configurações</a>
+    </nav>
 
     <div class="layout-side">
         <div>

@@ -13,25 +13,12 @@ use Illuminate\Validation\Rule;
 
 class LibraryController extends Controller
 {
+    /** A biblioteca vive no perfil (aba Biblioteca / Favoritos); este endereço continua funcionando. */
     public function index(Request $request)
     {
         $user = $request->user();
-        $status = $request->query('status');
-        $statusOk = array_key_exists($status, LibraryEntry::STATUSES) ? $status : null;
-
-        $entries = LibraryEntry::with('album.artists')->where('user_id', $user->id)
-            ->when($statusOk, fn ($q) => $q->where('status', $statusOk))->latest('updated_at')->paginate(24)->withQueryString();
-        $counts = LibraryEntry::where('user_id', $user->id)->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
-        $ratings = $user->reviews()->whereIn('album_id', $entries->pluck('album_id'))->pluck('rating', 'album_id');
-
-        $view = $request->query('aba');
-        $favAlbums = $favTracks = $favArtists = collect();
-        if (in_array($view, ['favoritos'], true)) {
-            $favAlbums = $user->favoriteAlbums()->with('artists')->orderByPivot('created_at', 'desc')->get();
-            $favTracks = $user->favoriteTracks()->with(['artists', 'album'])->orderByPivot('created_at', 'desc')->get();
-            $favArtists = $user->favoriteArtists()->orderByPivot('created_at', 'desc')->get();
-        }
-        return view('library.index', compact('entries', 'counts', 'statusOk', 'ratings', 'view', 'favAlbums', 'favTracks', 'favArtists'));
+        if ($request->query('aba') === 'favoritos') return redirect()->route('profile.tab', [$user->username, 'favoritos']);
+        return redirect()->route('profile.tab', [$user->username, 'biblioteca'] + ['status' => $request->query('status')]);
     }
 
     public function set(Request $request, Album $album)

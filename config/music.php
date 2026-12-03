@@ -39,5 +39,8 @@ return [
     // Fontes de reserva: só entram se as principais falharem ou retornarem pouco.
     'fallback_sources' => ['itunes', 'musicbrainz'],
 
+    // Hosts de capa que o proxy de imagens do editor de cards pode buscar (sufixo de domínio).
+    'image_hosts' => ['dzcdn.net', 'mzstatic.com', 'coverartarchive.org', 'archive.org', 'scdn.co'],
+
     'enrich_musicbrainz' => env('MUSICBRAINZ_ENRICH', true),
 ];

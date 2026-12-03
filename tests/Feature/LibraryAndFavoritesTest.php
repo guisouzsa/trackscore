@@ -21,8 +21,10 @@ class LibraryAndFavoritesTest extends TestCase
         $this->assertDatabaseCount('library_entries', 1);
         $this->actingAs($user)->post(route('library.set', $album), ['status' => 'invalido'])->assertSessionHasErrors('status');
 
-        $this->actingAs($user)->get(route('library.index', ['status' => 'listening']))->assertOk()->assertSee('Discovery');
-        $this->actingAs($user)->get(route('library.index', ['status' => 'want']))->assertOk()->assertSee('Nada em');
+        // /biblioteca agora redireciona para a aba Biblioteca do perfil
+        $this->actingAs($user)->get(route('library.index', ['status' => 'listening']))->assertRedirect(route('profile.tab', [$user->username, 'biblioteca', 'status' => 'listening']));
+        $this->actingAs($user)->get(route('profile.tab', [$user->username, 'biblioteca', 'status' => 'listening']))->assertOk()->assertSee('Discovery');
+        $this->actingAs($user)->get(route('profile.tab', [$user->username, 'biblioteca', 'status' => 'want']))->assertOk()->assertSee('Nada encontrado')->assertDontSee('Discovery');
         $this->actingAs($user)->delete(route('library.remove', $album));
         $this->assertDatabaseCount('library_entries', 0);
     }
@@ -44,7 +46,8 @@ class LibraryAndFavoritesTest extends TestCase
         $this->assertSame(1, $user->favoriteTracks()->count());
         $this->assertSame(1, $user->favoriteArtists()->count());
 
-        $this->actingAs($user)->get(route('library.index', ['aba' => 'favoritos']))->assertOk()->assertSee('Álbum 2')->assertSee('Faixa 1');
+        $this->actingAs($user)->get(route('library.index', ['aba' => 'favoritos']))->assertRedirect(route('profile.tab', [$user->username, 'favoritos']));
+        $this->actingAs($user)->get(route('profile.tab', [$user->username, 'favoritos']))->assertOk()->assertSee('Álbum 2');
     }
 
     public function test_only_four_highlights_and_only_for_favorites(): void

@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 
-/** Seguir, curtir, comentar e notificações. */
+/** Seguir, curtir e comentar. (As notificações ficam em NotificationController.) */
 class SocialController extends Controller
 {
     public function follow(Request $request, User $user)
@@ -18,7 +18,7 @@ class SocialController extends Controller
         abort_if($me->is($user), 422, 'Você não pode seguir a si mesmo.');
         if (! $me->following()->whereKey($user->id)->exists()) {
             $me->following()->attach($user->id);
-            ActivityLogger::notify($user, $me, 'follow', $me->shownName().' começou a seguir você.', route('profile.show', $me->username));
+            ActivityLogger::notify($user, $me, 'follow', $me->shownName().' começou a seguir você.', route('profile.show', $me->username), 'seguidores');
         }
         return back()->with('status', 'Você agora segue '.$user->shownName().'.');
     }
@@ -34,7 +34,7 @@ class SocialController extends Controller
         $me = $request->user();
         $result = $review->likes()->toggle($me->id);
         if ($result['attached']) {
-            ActivityLogger::notify($review->user, $me, 'like', $me->shownName().' curtiu sua avaliação de “'.$review->album->title.'”.', route('albums.show', $review->album->slug).'#avaliacao-'.$review->id);
+            ActivityLogger::notify($review->user, $me, 'like', $me->shownName().' curtiu sua avaliação de “'.$review->album->title.'”.', route('albums.show', $review->album->slug).'#avaliacao-'.$review->id, 'avaliacoes');
         }
         return back();
     }
@@ -44,7 +44,21 @@ class SocialController extends Controller
         $this->authorize('view', $list);
         $me = $request->user();
         $result = $list->likes()->toggle($me->id);
-        if ($result['attached']) ActivityLogger::notify($list->user, $me, 'like', $me->shownName().' curtiu sua lista “'.$list->title.'”.', $list->url());
+        if ($result['attached']) ActivityLogger::notify($list->user, $me, 'like', $me->shownName().' curtiu sua lista “'.$list->title.'”.', $list->url(), 'listas');
+        return back();
+    }
+
+    public function likeComment(Request $request, Comment $comment)
+    {
+        $me = $request->user();
+        $item = $comment->commentable;
+        abort_unless($item, 404);
+        if ($item instanceof MusicList) $this->authorize('view', $item);
+        $result = $comment->likes()->toggle($me->id);
+        if ($result['attached']) {
+            $url = ($item instanceof Review ? route('albums.show', $item->album->slug) : $item->url()).'#comentario-'.$comment->id;
+            ActivityLogger::notify($comment->user, $me, 'comment_like', $me->shownName().' curtiu seu comentário.', $url, $item instanceof Review ? 'avaliacoes' : 'listas');
+        }
         return back();
     }
 
@@ -53,11 +67,13 @@ class SocialController extends Controller
         $comment = $this->storeComment($request, $review, 'comment');
         $me = $request->user();
         $url = route('albums.show', $review->album->slug).'#comentario-'.$comment->id;
-        if ($comment->parent_id) {
-            ActivityLogger::notify($comment->parent->user, $me, 'reply', $me->shownName().' respondeu seu comentário.', $url);
+        $target = $comment->parent ? $comment->parent->user : $review->user;
+        if ($comment->parent) {
+            ActivityLogger::notify($target, $me, 'reply', $me->shownName().' respondeu seu comentário.', $url, 'avaliacoes');
         } else {
-            ActivityLogger::notify($review->user, $me, 'comment', $me->shownName().' comentou sua avaliação de “'.$review->album->title.'”.', $url);
+            ActivityLogger::notify($target, $me, 'comment', $me->shownName().' comentou sua avaliação de “'.$review->album->title.'”.', $url, 'avaliacoes');
         }
+        ActivityLogger::notifyMentions($me, $comment->body, $url, 'em um comentário', [$target->id]);
         return redirect()->to($url)->with('status', 'Comentário publicado.');
     }
 
@@ -67,8 +83,10 @@ class SocialController extends Controller
         $comment = $this->storeComment($request, $list, 'comment');
         $me = $request->user();
         $url = $list->url().'#comentario-'.$comment->id;
-        ActivityLogger::notify($comment->parent?->user ?? $list->user, $me, $comment->parent_id ? 'reply' : 'comment',
-            $me->shownName().($comment->parent_id ? ' respondeu seu comentário.' : ' comentou sua lista “'.$list->title.'”.'), $url);
+        $target = $comment->parent?->user ?? $list->user;
+        ActivityLogger::notify($target, $me, $comment->parent_id ? 'reply' : 'comment',
+            $me->shownName().($comment->parent_id ? ' respondeu seu comentário.' : ' comentou sua lista “'.$list->title.'”.'), $url, 'listas');
+        ActivityLogger::notifyMentions($me, $comment->body, $url, 'em um comentário', [$target->id]);
         return redirect()->to($url)->with('status', 'Comentário publicado.');
     }
 
@@ -93,21 +111,5 @@ class SocialController extends Controller
             abort_unless($parent->commentable_type === $commentable->getMorphClass() && $parent->commentable_id === $commentable->id && ! $parent->parent_id, 422);
         }
         return $commentable->comments()->create(['user_id' => $request->user()->id, 'body' => $data['body'], 'parent_id' => $parent?->id])->load('parent.user');
-    }
-
-    // ---------------------------------------------------------------- notificações
-
-    public function notifications(Request $request)
-    {
-        $user = $request->user();
-        $notifications = $user->notifications()->paginate(20);
-        $unread = $user->unreadNotifications()->count();
-        return view('notifications.index', compact('notifications', 'unread'));
-    }
-
-    public function readNotifications(Request $request)
-    {
-        $request->user()->unreadNotifications->markAsRead();
-        return back()->with('status', 'Notificações marcadas como lidas.');
     }
 }

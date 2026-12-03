@@ -4,11 +4,15 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\ListController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ShareCardController;
+use App\Http\Controllers\CoverProxyController;
 use App\Http\Controllers\SocialController;
 use App\Http\Controllers\SpotifyController;
 use App\Http\Controllers\StatsController;
@@ -28,12 +32,15 @@ Route::middleware('guest')->group(function () {
 
 // ---------------------------------------------------------------- público (catálogo e comunidade)
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
+Route::get('/health/ready', [HealthController::class, 'ready'])->name('health.ready');
 Route::redirect('/inicio', '/')->name('dashboard');
 Route::get('/comunidade', [HomeController::class, 'community'])->name('community');
 Route::get('/descobrir', [DiscoverController::class, 'index'])->name('discover');
 Route::get('/buscar', [SearchController::class, 'index'])->name('search');
 Route::get('/buscar/sugestoes', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 
+Route::get('/imagem', [CoverProxyController::class, 'show'])->name('image.proxy')->middleware('throttle:120,1');
 Route::get('/d/{source}/{kind}/{id}', [CatalogController::class, 'resolve'])->name('catalog.resolve')->middleware('throttle:30,1');
 Route::get('/albuns/{album}', [CatalogController::class, 'album'])->name('albums.show');
 Route::get('/musicas/{track}', [CatalogController::class, 'track'])->name('tracks.show');
@@ -68,6 +75,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/musicas/{track}/avaliacao', [ReviewController::class, 'storeTrack'])->name('track_reviews.store');
     Route::delete('/avaliacoes-musicas/{review}', [ReviewController::class, 'destroyTrack'])->name('track_reviews.destroy');
 
+    // Music Cards (editor no navegador; nada é gerado nem guardado no servidor)
+    Route::get('/avaliacoes/{review}/cartao', [ShareCardController::class, 'album'])->name('cards.album');
+    Route::get('/avaliacoes-musicas/{review}/cartao', [ShareCardController::class, 'track'])->name('cards.track');
+    Route::put('/cartoes/preferencias', [ShareCardController::class, 'savePrefs'])->name('cards.prefs');
+    Route::delete('/cartoes/preferencias', [ShareCardController::class, 'resetPrefs'])->name('cards.prefs.reset');
+
     // biblioteca e favoritos
     Route::get('/biblioteca', [LibraryController::class, 'index'])->name('library.index');
     Route::post('/biblioteca/{album}', [LibraryController::class, 'set'])->name('library.set');
@@ -85,10 +98,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/avaliacoes/{review}/comentarios', [SocialController::class, 'commentReview'])->name('reviews.comment');
         Route::post('/listas/{list}/curtir', [SocialController::class, 'likeList'])->name('lists.like');
         Route::post('/listas/{list}/comentarios', [SocialController::class, 'commentList'])->name('lists.comment');
+        Route::post('/comentarios/{comment}/curtir', [SocialController::class, 'likeComment'])->name('comments.like');
         Route::delete('/comentarios/{comment}', [SocialController::class, 'destroyComment'])->name('comments.destroy');
     });
-    Route::get('/notificacoes', [SocialController::class, 'notifications'])->name('notifications.index');
-    Route::post('/notificacoes/ler', [SocialController::class, 'readNotifications'])->name('notifications.read');
+    // notificações (todas as consultas são escopadas ao usuário autenticado)
+    Route::get('/notificacoes', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::middleware('throttle:notifications')->group(function () {
+        Route::get('/notificacoes/lista', [NotificationController::class, 'list'])->name('notifications.list');
+        Route::get('/notificacoes/resumo', [NotificationController::class, 'summary'])->name('notifications.summary');
+        Route::post('/notificacoes/ler', [NotificationController::class, 'readAll'])->name('notifications.read');
+        Route::post('/notificacoes/{id}/lida', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read-one');
+        Route::delete('/notificacoes/{id}', [NotificationController::class, 'destroy'])->whereUuid('id')->name('notifications.destroy');
+    });
 
     // listas
     Route::get('/listas/nova', [ListController::class, 'create'])->name('lists.create');
@@ -105,6 +126,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/estatisticas/retrospectiva/{year}', [StatsController::class, 'wrapped'])->whereNumber('year')->name('stats.wrapped');
 
     // Spotify (opcional)
+    Route::get('/spotify', [SpotifyController::class, 'index'])->name('spotify.index');
     Route::get('/spotify/conectar', [SpotifyController::class, 'connect'])->name('spotify.connect');
     Route::get('/spotify/retorno', [SpotifyController::class, 'callback'])->name('spotify.callback');
     Route::post('/spotify/sincronizar', [SpotifyController::class, 'sync'])->name('spotify.sync')->middleware('throttle:6,1');

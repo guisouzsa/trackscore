@@ -4,6 +4,10 @@
     <p class="txt">{{ $comment->body }}</p>
     @auth
         <div class="review-actions" style="margin-top:2px">
+            @php $liked = $comment->likes->contains('id', $me->id); @endphp
+            <form method="POST" action="{{ route('comments.like', $comment) }}" class="inline-form">@csrf
+                <button type="submit" aria-pressed="{{ $liked ? 'true' : 'false' }}" @class(['is-on' => $liked])><x-icon name="heart" width="15" height="15" /> {{ $comment->likes->count() ?: '' }} {{ $liked ? 'Curtido' : 'Curtir' }}</button>
+            </form>
             <details>
                 <summary style="cursor:pointer;list-style:none;display:inline-flex;gap:6px;align-items:center"><x-icon name="message" width="15" height="15" /> Responder</summary>
                 <form method="POST" action="{{ $action }}" style="margin-top:8px">@csrf

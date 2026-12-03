@@ -114,7 +114,8 @@ class AuthAndProfileTest extends TestCase
 
     public function test_unknown_profile_is_404_and_me_redirects(): void
     {
-        $this->get('/u/nao-existe')->assertNotFound();
+        $this->get('/@nao-existe')->assertNotFound();
+        $this->get('/u/nao-existe')->assertStatus(301)->assertRedirect('/@nao-existe'); // URL antiga redireciona
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('profile'))->assertRedirect(route('profile.show', $user->username));
     }

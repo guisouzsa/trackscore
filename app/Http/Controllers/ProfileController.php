@@ -12,6 +12,7 @@ use App\Models\UsernameRedirect;
 use App\Rules\ValidUsername;
 use App\Services\Spotify\SpotifyStats;
 use App\Support\ReviewQuery;
+use App\Support\Sql;
 use App\Support\Username;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,12 @@ class ProfileController extends Controller
             'albumCount' => $counts['albums'], 'trackCount' => $counts['tracks'], 'avg' => $counts['avg'],
             'spotifyConnected' => $user->spotifyConnection !== null && ($isMe || $can('spotify')),
         ];
+
+        // Coluna lateral: Spotify (só dono ou se o usuário tornou público), favoritos e gêneros mais avaliados.
+        $data['nowPlaying'] = $data['spotifyConnected'] && ! $locked ? $spotify->nowPlaying($user) : null;
+        $data['asideFavorites'] = ! $locked && $can('favorites') ? $user->favoriteAlbums()->with('artists')->orderByPivot('created_at', 'desc')->limit(4)->get() : collect();
+        $data['asideGenres'] = ! $locked && $can('stats') ? DB::table('reviews')->join('album_genre', 'album_genre.album_id', '=', 'reviews.album_id')->join('genres', 'genres.id', '=', 'album_genre.genre_id')
+            ->where('reviews.user_id', $user->id)->selectRaw('genres.name, count(*) c')->groupBy('genres.name')->orderByDesc('c')->limit(6)->pluck('name') : collect();
 
         if (! $locked && ! $tabHidden) $data += $this->{'tab'.str_replace('-', '', ucwords($tab, '-'))}($request, $user, $isMe, $can, $spotify);
         return view('profile.show', $data);
@@ -187,7 +194,7 @@ class ProfileController extends Controller
         $reviews = fn () => Review::where('user_id', $user->id);
         $topGenres = DB::table('reviews')->join('album_genre', 'album_genre.album_id', '=', 'reviews.album_id')->join('genres', 'genres.id', '=', 'album_genre.genre_id')
             ->where('reviews.user_id', $user->id)->selectRaw('genres.name, count(*) c')->groupBy('genres.name')->orderByDesc('c')->limit(8)->get();
-        $byYear = $reviews()->selectRaw("strftime('%Y', reviews.created_at) y, count(*) c")->groupBy('y')->orderBy('y')->pluck('c', 'y');
+        $byYear = $reviews()->selectRaw(Sql::year('reviews.created_at').' y, count(*) c')->groupBy('y')->orderBy('y')->pluck('c', 'y');
         return [
             'distribution' => Review::distribution($reviews()), 'topArtists' => $this->reviewedArtists($user)->limit(8)->get(), 'topGenres' => $topGenres, 'byYear' => $byYear,
             'best' => $reviews()->with('album.artists')->orderByDesc('rating')->latest()->limit(5)->get(),
@@ -244,6 +251,8 @@ class ProfileController extends Controller
             'links' => ['nullable', 'array', 'max:5'],
             'links.*.label' => ['nullable', 'string', 'max:30'],
             'links.*.url' => ['nullable', 'url:http,https', 'max:200'],
+            'accent' => ['nullable', 'string', Rule::in(array_keys(User::ACCENTS))],
+            'banner_position' => ['nullable', 'integer', 'between:0,100'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=6000,max_height=3000'],
         ], [
@@ -263,8 +272,12 @@ class ProfileController extends Controller
             ->map(fn ($l) => ['label' => trim($l['label'] ?? '') ?: (parse_url($l['url'], PHP_URL_HOST) ?: 'Link'), 'url' => $l['url']])->values()->all();
 
         $attrs = ['display_name' => $data['display_name'], 'bio' => $data['bio'] ?? null, 'location' => $data['location'] ?? null, 'links' => $links ?: null,
+            'accent' => $data['accent'] ?? null, 'banner_position' => (int) ($data['banner_position'] ?? 50),
             'is_private' => $request->boolean('is_private'), 'privacy' => $privacy];
 
+        // A imagem antiga só é apagada DEPOIS que o banco confirmou a nova (se algo falhar, nada se perde).
+        $obsolete = [];
+        $created = [];
         foreach (['avatar' => 'avatars', 'banner' => 'banners'] as $field => $folder) {
             $column = $field.'_url';
             if ($file = $request->file($field)) {
@@ -272,14 +285,32 @@ class ProfileController extends Controller
                 File::ensureDirectoryExists($dir);
                 $name = $user->id.'-'.bin2hex(random_bytes(6)).'.'.$file->guessExtension();
                 $file->move($dir, $name);
-                $this->deleteUpload($user->{$column}, $folder);
+                $created[] = [$dir.'/'.$name];
+                $obsolete[] = [$user->{$column}, $folder];
                 $attrs[$column] = '/uploads/'.$folder.'/'.$name;
             } elseif ($request->boolean('remove_'.$field)) {
-                $this->deleteUpload($user->{$column}, $folder);
+                $obsolete[] = [$user->{$column}, $folder];
                 $attrs[$column] = null;
             }
         }
 
+        try {
+            $this->saveProfile($user, $attrs, $changing, $requested);
+        } catch (\Throwable $e) {
+            foreach ($created as [$path]) File::delete($path);   // desfaz só o que acabou de ser enviado
+            throw $e;
+        }
+        foreach ($obsolete as [$url, $folder]) $this->deleteUpload($url, $folder);
+
+        if ($request->expectsJson()) {
+            session()->flash('status', 'Perfil atualizado.');
+            return response()->json(['ok' => true, 'redirect' => route('settings.edit')]);
+        }
+        return redirect()->route('settings.edit')->with('status', 'Perfil atualizado.');
+    }
+
+    private function saveProfile(User $user, array $attrs, bool $changing, string $requested): void
+    {
         DB::transaction(function () use ($user, $attrs, $changing, $requested) {
             if ($changing) {
                 // O nome antigo passa a redirecionar e fica reservado para este usuário.
@@ -289,7 +320,6 @@ class ProfileController extends Controller
             }
             $user->update($attrs);
         });
-        return redirect()->route('settings.edit')->with('status', 'Perfil atualizado.');
     }
 
     private function deleteUpload(?string $url, string $folder): void

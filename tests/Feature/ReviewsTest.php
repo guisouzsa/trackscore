@@ -87,7 +87,8 @@ class ReviewsTest extends TestCase
 
         Review::create(['user_id' => $users[1]->id, 'album_id' => $album->id, 'rating' => 4]);
         $this->get(route('albums.show', $album->slug))->assertOk()->assertSee('4,5')->assertSee('2 avaliações da comunidade');
-        $this->actingAs($users[0])->get(route('reviews.index'))->assertOk()->assertSee('Discovery');
+        $this->actingAs($users[0])->get(route('reviews.index'))->assertRedirect(route('profile.tab', [$users[0]->username, 'avaliacoes']));
+        $this->actingAs($users[0])->get(route('profile.tab', [$users[0]->username, 'avaliacoes']))->assertOk()->assertSee('Discovery');
     }
 
     public function test_spoiler_reviews_are_hidden_behind_a_toggle_on_profiles(): void

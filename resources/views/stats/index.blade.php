@@ -50,11 +50,9 @@
         @if($spotify === null)
             <p class="text-2" style="margin-bottom:var(--s-3)">Conecte sua conta Spotify para ver artistas e músicas mais ouvidos (dados de reprodução, separados das avaliações).</p>
             <a class="btn btn-ghost btn-sm" href="{{ route('settings.edit') }}#spotify">Configurar conexão</a>
-        @elseif(! empty($spotify['error']))
-            <div class="alert"><x-icon name="alert" /><span>{{ $spotify['error'] }}</span></div>
         @else
-            <div class="grid-2"><div><p class="label">Artistas mais ouvidos (últimos meses)</p>@foreach($spotify['artists'] as $a)<div class="row-between" style="padding:6px 0;border-top:1px solid var(--line)"><span>{{ $a['name'] }}</span></div>@endforeach</div>
-                <div><p class="label">Músicas mais ouvidas</p>@foreach($spotify['tracks'] as $t)<div class="row-between" style="padding:6px 0;border-top:1px solid var(--line)"><span>{{ $t['name'] }} <span class="muted">— {{ $t['artist'] }}</span></span></div>@endforeach</div></div>
+            <p class="text-2" style="margin-bottom:var(--s-3)">Seus artistas e músicas mais ouvidos (semana, 4 semanas, 6 meses e 1 ano) e o histórico recente ficam na aba Estatísticas do seu perfil.</p>
+            <a class="btn btn-ghost btn-sm" href="{{ auth()->user()->profileUrl('estatisticas') }}?periodo=week">Ver estatísticas do Spotify</a>
         @endif
     </section>
 </div>

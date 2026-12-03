@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 
 /** Ordenação e filtros compartilhados pelas listas de avaliações (minhas avaliações e aba do perfil). */
@@ -25,7 +26,7 @@ class ReviewQuery
     }
 
     /** @param Builder $query consulta sobre Review (álbuns) ou TrackReview (músicas) */
-    public static function apply(Builder $query, User $owner, Request $request, string $favoritesTable = 'favorites', string $foreignKey = 'album_id'): Builder
+    public static function apply(Builder|Relation $query, User $owner, Request $request, string $favoritesTable = 'favorites', string $foreignKey = 'album_id'): Builder|Relation
     {
         $table = $query->getModel()->getTable();
         match (self::order($request)) {

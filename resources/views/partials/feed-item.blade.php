@@ -5,7 +5,7 @@
     <a href="{{ route('profile.show', $activity->user->username) }}"><x-avatar :user="$activity->user" /></a>
     <div>
         <div class="line">
-            <a href="{{ route('profile.show', $activity->user->username) }}"><b>{{ $activity->user->shownName() }}</b></a>
+            <a class="tap" href="{{ route('profile.show', $activity->user->username) }}"><b>{{ $activity->user->shownName() }}</b></a>
             @switch($activity->type)
                 @case('review') avaliou @break
                 @case('track_review') avaliou a música @break

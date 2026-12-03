@@ -32,6 +32,7 @@
             <a href="{{ route('albums.show', $review->album->slug ?? $review->album_id) }}#avaliacao-{{ $review->id }}-comentarios"><x-icon name="message" /> {{ $review->comments_count ?? 0 }}</a>
             @auth
                 @can('delete', $review)
+                    <a href="{{ route('cards.album', $review) }}"><x-icon name="share" /> Card</a>
                     <form method="POST" action="{{ route('reviews.destroy', $review) }}" class="inline-form" data-confirm="Sua avaliação e os comentários dela serão removidos." data-confirm-title="Excluir avaliação?">@csrf @method('DELETE')
                         <button type="submit"><x-icon name="trash" /> Excluir</button>
                     </form>
@@ -40,7 +41,7 @@
         </div>
         @if(! empty($withComments))
             <div class="comments" id="avaliacao-{{ $review->id }}-comentarios">
-                @foreach($review->comments()->whereNull('parent_id')->with(['user', 'replies.user'])->oldest()->get() as $comment)
+                @foreach($review->comments()->whereNull('parent_id')->with(['user', 'likes', 'replies.user'])->oldest()->get() as $comment)
                     @include('partials.comment', ['comment' => $comment, 'action' => route('reviews.comment', $review), 'owner' => $review->user_id])
                 @endforeach
                 @auth

@@ -1,0 +1,62 @@
+# Blueprint do Render. Os valores marcados "sync: false" você preenche no painel (não ficam no git).
+services:
+  - type: web
+    name: trackscore
+    runtime: docker
+    plan: free
+    healthCheckPath: /health/ready
+    autoDeploy: false
+    envVars:
+      - key: APP_NAME
+        value: Track Score
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false          # https://SEU-APP.onrender.com
+      - key: APP_LOCALE
+        value: pt_BR
+      - key: APP_FALLBACK_LOCALE
+        value: pt_BR
+      - key: APP_TIMEZONE
+        value: America/Sao_Paulo
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        value: aws-2-us-east-1.pooler.supabase.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: postgres
+      - key: DB_USERNAME
+        value: postgres.jdkxpdpocjhhqorejtph
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: SPOTIFY_CLIENT_ID
+        value: d095cd3d05174207bb723a0325851cf2
+      - key: SPOTIFY_REDIRECT_URI
+        sync: false          # https://SEU-APP.onrender.com/spotify/retorno
+
+    # Fotos de perfil/banner ficam em public/uploads. No plano free o disco é apagado a cada deploy.
+    # Para persistir, use um plano pago e descomente:
+    # disk:
+    #   name: uploads
+    #   mountPath: /var/www/html/public/uploads
+    #   sizeGB: 1

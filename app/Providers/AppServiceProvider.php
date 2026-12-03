@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Em produção (Render) todos os links/assets saem em https.
+        if ($this->app->environment('production')) \Illuminate\Support\Facades\URL::forceScheme('https');
+
         Relation::enforceMorphMap([
             'review' => Review::class, 'track_review' => TrackReview::class, 'list' => MusicList::class,
             'album' => Album::class, 'track' => Track::class, 'artist' => Artist::class, 'comment' => Comment::class,
@@ -45,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         // Tentativas de login: por e-mail+IP (abuso/força bruta).
         RateLimiter::for('login', fn (Request $r) => Limit::perMinute(6)->by(mb_strtolower((string) $r->input('email')).'|'.$r->ip()));
         RateLimiter::for('register', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));
+        RateLimiter::for('notifications', fn (Request $r) => Limit::perMinute(90)->by($r->user()?->id ?: $r->ip()));
         RateLimiter::for('social', fn (Request $r) => Limit::perMinute(60)->by($r->user()?->id ?: $r->ip()));
     }
 }
