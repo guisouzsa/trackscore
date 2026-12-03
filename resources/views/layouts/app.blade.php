@@ -87,7 +87,7 @@
     <a href="{{ route('discover') }}" aria-current="{{ $is('discover', 'search') }}"><x-icon name="compass" />Explorar</a>
     @auth
         <a href="{{ $me->profileUrl('biblioteca') }}" aria-current="{{ $tabNow('biblioteca', 'avaliacoes', 'favoritos') }}"><x-icon name="library" />Biblioteca</a>
-        <button type="button" data-notif-trigger aria-haspopup="dialog" aria-controls="notif-panel"><x-icon name="bell" />Avisos<span class="nav-badge" data-notif-badge-nav hidden></span></button>
+        <a href="{{ route('collages.index') }}" aria-current="{{ $is('collages.*') }}"><x-icon name="disc" />Colagens</a>
         <a href="{{ route('profile') }}" aria-current="{{ $tabNow('visao-geral', 'albuns', 'musicas', 'artistas', 'listas', 'estatisticas', 'sobre') !== 'false' || $is('settings.*', 'stats.*', 'spotify.*', 'lists.*') !== 'false' ? 'page' : 'false' }}"><x-icon name="user" />Perfil</a>
     @else
         <a href="{{ route('search') }}" aria-current="{{ $is('search') }}"><x-icon name="search" />Buscar</a>

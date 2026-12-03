@@ -125,3 +125,9 @@
 @media (max-width: 480px) { .steps button span { font-size: .66rem; } .srcgrid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .seg button, .tpl, .srcbtn { transition: none; } }
 .col-export { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* Texto + botão de mostrar/ocultar ficam juntos */
+.col-panel .txt-opt { margin-bottom: var(--s-2); }
+.col-panel .txt-opt .hint { margin: 0 0 var(--s-2); }
+.col-panel .txt-opt .crow { margin: 0; }
+.col-panel .txt-opt:has(input[type="checkbox"]:not(:checked)) .textarea { opacity: .5; }

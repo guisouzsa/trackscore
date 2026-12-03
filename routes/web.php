@@ -39,6 +39,8 @@ Route::get('/health/ready', [HealthController::class, 'ready'])->name('health.re
 Route::redirect('/inicio', '/')->name('dashboard');
 Route::get('/comunidade', [HomeController::class, 'community'])->name('community');
 Route::get('/descobrir', [DiscoverController::class, 'index'])->name('discover');
+Route::get('/descobrir/dados', [DiscoverController::class, 'data'])->middleware('throttle:60,1')->name('discover.data');
+Route::post('/descobrir/atualizar/{category}', [DiscoverController::class, 'refresh'])->middleware('throttle:40,1')->whereAlpha('category')->name('discover.refresh');
 Route::get('/buscar', [SearchController::class, 'index'])->name('search');
 Route::get('/buscar/sugestoes', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 

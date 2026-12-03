@@ -11,9 +11,10 @@
         'track' => trim(($item['artist'] ?? '').(($item['album'] ?? null) ? ' · '.$item['album'] : ''), ' ·'),
     };
     $tag = $kind === 'album' && ($item['type'] ?? 'album') !== 'album' ? \App\Support\Music\Normalizer::typeLabel($item['type']) : null;
+    $badge = ! empty($item['is_new']) ? 'Novo na parada' : (! empty($item['rise']) ? '↑ '.$item['rise'] : null);
 @endphp
 <a href="{{ $href }}" class="card {{ $kind === 'artist' ? 'round' : '' }}">
-    <x-cover :src="$image" :alt="$title" :size="400" :round="$kind === 'artist'">@if($tag)<span class="tag">{{ $tag }}</span>@endif</x-cover>
+    <x-cover :src="$image" :alt="$title" :size="400" :round="$kind === 'artist'">@if($badge)<span class="tag xp-badge">{{ $badge }}</span>@elseif($tag)<span class="tag">{{ $tag }}</span>@endif</x-cover>
     <div class="card-title">{{ $title }}</div>
     <div class="card-sub">{{ $sub }}</div>
 </a>

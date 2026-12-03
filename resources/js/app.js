@@ -7,6 +7,7 @@ import './forms.js';
 import './responsive.js';
 import './liquid.js';
 import './profile-tabs.js';
+if (document.querySelector('[data-explorer]')) import('./explorer.js'); // só carrega no Explorer (divisão de código)
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

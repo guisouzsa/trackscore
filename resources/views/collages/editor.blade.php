@@ -111,19 +111,23 @@
                         <div class="seg wrap">{!! $seg('config.layout', ['grid' => 'Grade', 'mosaic' => 'Mosaico', 'stack' => 'Pilha', 'overlap' => 'Sobreposto', 'editorial' => 'Editorial', 'asym' => 'Assimétrico', 'list' => 'Lista', 'split' => 'Dividido', 'freeform' => 'Livre']) !!}</div>
                         <div class="seg" style="margin-top:var(--s-2)">{!! $seg('config.align', ['left' => 'Texto à esquerda', 'center' => 'Texto centralizado']) !!}</div></div>
 
-                    <div class="grp"><h3>O que mostrar</h3>
+                    <div class="grp"><h3>Textos da colagem</h3>
+                        <p class="hint">Cada texto tem o seu botão: desligue para ocultar da imagem sem apagar o que você escreveu.</p>
+                        <div class="txt-opt">{!! $chk('config.show.title', 'Título') !!}<p class="hint">O texto do título é editado no campo no topo da página.</p></div>
+                        <div class="txt-opt">{!! $chk('config.show.description', 'Descrição') !!}<div class="crow"><label class="sr-only" for="c-desc">Texto da descrição</label><textarea id="c-desc" class="textarea" rows="2" maxlength="200" data-k="description" placeholder="Escreva uma descrição (opcional)"></textarea></div></div>
+                        {!! $chk('config.show.period', 'Período', 'period') !!}</div>
+
+                    <div class="grp"><h3>Informações de cada item</h3>
                         {!! $chk('config.show.names', 'Mostrar <span data-names-label>nome</span>', 'any') !!}
-                        {!! $chk('config.show.artists', 'Mostrar artista', 'album track') !!}
-                        {!! $chk('config.show.pos', 'Mostrar posição', 'any') !!}
-                        {!! $chk('config.show.rating', 'Mostrar nota (número)', 'rating') !!}
-                        {!! $chk('config.show.stars', 'Mostrar estrelas da nota', 'rating') !!}
-                        {!! $chk('config.show.period', 'Mostrar período', 'period') !!}
-                        {!! $chk('config.show.origin', 'Mostrar origem (Track Score / Spotify)', 'any') !!}
+                        {!! $chk('config.show.artists', 'Artista', 'album track') !!}
+                        {!! $chk('config.show.pos', 'Posição', 'any') !!}
+                        {!! $chk('config.show.rating', 'Nota (número)', 'rating') !!}
+                        {!! $chk('config.show.stars', 'Estrelas da nota', 'rating') !!}
+                        {!! $chk('config.show.origin', 'Origem (Track Score / Spotify)', 'any') !!}
                         <p class="hint" data-need="any" style="margin:0">Itens do Spotify não têm nota. Notas e estrelas só aparecem para o que você avaliou no Track Score.</p></div>
 
-                    <div class="grp"><h3>Cabeçalho e rodapé</h3>
-                        {!! $chk('config.show.title', 'Título') !!}{!! $chk('config.show.description', 'Descrição') !!}{!! $chk('config.show.user', '@usuário') !!}{!! $chk('config.show.count', 'Quantidade de itens') !!}{!! $chk('config.show.date', 'Data') !!}{!! $chk('config.show.brand', 'Marca Track Score') !!}
-                        <div class="crow"><label for="c-desc">Descrição</label><textarea id="c-desc" class="textarea" rows="2" maxlength="200" data-k="description"></textarea></div></div>
+                    <div class="grp"><h3>Rodapé</h3>
+                        {!! $chk('config.show.user', '@usuário') !!}{!! $chk('config.show.count', 'Quantidade de itens') !!}{!! $chk('config.show.date', 'Data') !!}{!! $chk('config.show.brand', 'Marca Track Score') !!}</div>
 
                     <div class="sel" data-selection hidden><b data-sel-name></b>
                         <label>Tamanho <input type="range" min="5" max="120" data-sel-size></label>

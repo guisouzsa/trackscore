@@ -42,5 +42,18 @@ return [
     // Hosts de capa que o proxy de imagens do editor de cards pode buscar (sufixo de domínio).
     'image_hosts' => ['dzcdn.net', 'mzstatic.com', 'coverartarchive.org', 'archive.org', 'scdn.co'],
 
+    // Explorer: radar global de música. Só dados externos (nada de notas/avaliações/listas da comunidade).
+    'explorer' => [
+        // Validade (segundos) de cada categoria. Passou disso, o dado ainda é mostrado (em cache) e é revalidado em segundo plano.
+        'ttl' => ['popular' => 900, 'artists' => 900, 'tracks' => 900, 'plays' => 1800, 'releases' => 3600, 'brazil' => 3600],
+        // Dado mais velho que isso não é mais exibido (a fonte ficou fora do ar por muito tempo).
+        'keep' => 60 * 60 * 24 * 7,
+        // Após uma falha, não tenta a mesma fonte de novo por este tempo (segundos).
+        'backoff' => 90,
+        // Histórico para "em crescimento": intervalo mínimo entre registros e idade mínima/máxima da comparação (horas).
+        'snapshot_every_hours' => 3, 'rising_min_age_hours' => 6, 'rising_max_age_hours' => 72, 'snapshot_keep_days' => 60,
+        'apple' => ['enabled' => env('APPLE_CHARTS_ENABLED', true), 'timeout' => 6],
+    ],
+
     'enrich_musicbrainz' => env('MUSICBRAINZ_ENRICH', true),
 ];

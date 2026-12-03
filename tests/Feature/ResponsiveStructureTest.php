@@ -30,11 +30,11 @@ class ResponsiveStructureTest extends TestCase
         $res = $this->actingAs($user)->get(route('home'))->assertOk();
         $res->assertSee('class="top-nav"', false)                  // navbar (desktop/tablet paisagem)
             ->assertSee('class="bottom-nav"', false)               // navegação inferior (celular/tablet retrato)
-            ->assertSee('data-notif-trigger', false)               // "Avisos" abre o painel (bottom sheet)
-            ->assertSee('data-notif-badge-nav', false)
+            ->assertSee('data-notif-btn', false)                   // o sino fica no topo, ao lado da foto, e abre o painel
+            ->assertSee('data-notif-badge', false)
             ->assertDontSee('class="sidebar"', false);             // sem barra lateral
-        // 5 destinos na barra inferior: Início, Explorar, Biblioteca, Avisos, Perfil
-        $this->assertSame(5, preg_match_all('/<(?:a|button)[^>]*>(?:<svg.*?<\/svg>)?\s*(?:Início|Explorar|Biblioteca|Avisos|Perfil)\b/s', $this->bottomNav($res->getContent())));
+        // 5 destinos na barra inferior: Início, Explorar, Biblioteca, Colagens, Perfil
+        $this->assertSame(5, preg_match_all('/<(?:a|button)[^>]*>(?:<svg.*?<\/svg>)?\s*(?:Início|Explorar|Biblioteca|Colagens|Perfil)\b/s', $this->bottomNav($res->getContent())));
         $res->assertSee('data-toasts', false)->assertSee('id="confirm-dialog"', false);
     }
 

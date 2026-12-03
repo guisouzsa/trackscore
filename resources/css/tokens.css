@@ -4,9 +4,6 @@
    o azul-escuro é exceção (ação principal, indicadores pontuais) e nunca fundo, glow ou gradiente.
    ========================================================================== */
 @import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource-variable/instrument-sans';
-@import '@fontsource/dm-mono/400.css';
-@import '@fontsource/dm-mono/500.css';
 
 :root {
     color-scheme: dark;
@@ -63,11 +60,12 @@
     --star-off: #3b3b3b;
 
     /* ---- Tipografia ---- */
-    --font: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font: "Archivo Variable", "Archivo", "Arial Black", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-display: "Archivo Variable", "Archivo", "Arial Black", system-ui, sans-serif;
-    --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --font-mono: var(--font); /* rótulos usam a mesma família robusta, em caixa alta */
     --w-display: 700;
-    --display-settings: "wdth" 112;
+    --w-body: 500;
+    --display-settings: "wdth" 108;
     --fs-1: .6875rem;  /* 11 — rótulos em mono */
     --fs-2: .75rem;    /* 12 */
     --fs-3: .8125rem;  /* 13 */
