@@ -3,7 +3,7 @@
 @section('content')
 <div class="container page" style="max-width:720px">
     <div class="page-head"><div><p class="eyebrow">Listas</p><h1>{{ $list->exists ? 'Editar lista' : 'Nova lista' }}</h1></div></div>
-    <form method="POST" action="{{ $list->exists ? route('lists.update', $list) : route('lists.store') }}" class="panel">
+    <form method="POST" action="{{ $list->exists ? route('lists.update', $list) : route('lists.store') }}" class="panel" data-guard="{{ $list->exists ? 'Edição da lista' : 'Nova lista' }}" data-draft>
         @csrf @if($list->exists) @method('PUT') @endif
         <div class="field"><label for="title">Nome da lista</label>
             <input class="input @error('title') is-invalid @enderror" id="title" name="title" value="{{ old('title', $list->title) }}" maxlength="100" required autofocus placeholder="Ex.: Melhores álbuns de 2026">

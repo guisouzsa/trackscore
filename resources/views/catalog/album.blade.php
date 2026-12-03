@@ -107,7 +107,7 @@
             <section class="section" id="avaliar">
                 <div class="section-head"><h2>{{ $myReview ? 'Sua avaliação' : 'Avaliar este lançamento' }}</h2></div>
                 @auth
-                    <form method="POST" action="{{ route('reviews.store', $album) }}" class="panel">
+                    <form method="POST" action="{{ route('reviews.store', $album) }}" class="panel" data-guard="Avaliação do álbum" data-draft>
                         @csrf
                         <div class="field"><span class="label">Sua nota</span>
                             <x-rating-input :value="old('rating', $myReview?->rating)" />
@@ -124,7 +124,7 @@
                     </form>
                     @if($myReview)
                         <a class="btn btn-ghost btn-sm" style="margin-top:var(--s-3)" href="{{ route('cards.album', $myReview) }}"><x-icon name="share" /> Criar card</a>
-                        <form method="POST" action="{{ route('reviews.destroy', $myReview) }}" style="margin-top:var(--s-3)" data-confirm="Sua nota e sua opinião sobre este lançamento serão removidas." data-confirm-title="Excluir avaliação?">@csrf @method('DELETE')
+                        <form method="POST" action="{{ route('reviews.destroy', $myReview) }}" style="margin-top:var(--s-3)" data-confirm="Sua nota e sua opinião sobre este lançamento serão removidas permanentemente. Isso não pode ser desfeito." data-confirm-title="Excluir avaliação?">@csrf @method('DELETE')
                             <button class="btn btn-danger btn-sm" type="submit"><x-icon name="trash" /> Excluir minha avaliação</button></form>
                     @endif
                 @else

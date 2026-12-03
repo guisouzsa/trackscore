@@ -27,6 +27,10 @@
             <div class="profile-actions">
                 @if($isMe)
                     <a class="btn btn-ghost" href="{{ route('settings.edit') }}"><x-icon name="edit" /> Editar perfil</a>
+                    <span class="act-pair" role="group" aria-label="Spotify e colagens">
+                        @if($spotifyConnected)<a class="btn btn-ghost" href="{{ route('spotify.index') }}"><x-icon name="music" /> Spotify</a>@else<a class="btn btn-ghost" href="{{ route('spotify.connect') }}"><x-icon name="music" /> Conectar Spotify</a>@endif
+                        <form method="POST" action="{{ route('collages.store') }}">@csrf<button class="btn btn-ghost" type="submit"><x-icon name="disc" /> Criar colagem</button></form>
+                    </span>
                 @elseif(auth()->check())
                     @if($isFollowing)
                         <form method="POST" action="{{ route('unfollow', $user->username) }}" data-confirm="Você deixará de ver as avaliações de {{ $user->shownName() }} no seu feed." data-confirm-title="Deixar de seguir?" data-confirm-action="Deixar de seguir">@csrf @method('DELETE')<button class="btn btn-ghost" type="submit"><x-icon name="check" /> Seguindo</button></form>

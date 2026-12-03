@@ -4,12 +4,15 @@
    Uso programático: await TrackScore.confirm({ title, text, action }) → true/false.
    A operação só roda depois do "Confirmar"; durante o envio o botão fica bloqueado (sem duplo clique). */
 
+import { closeAnimated, trapFocus } from './guard.js';
+
 const dlg = document.getElementById('confirm-dialog');
 let resolver = null;
 let opener = null;
 
 function open({ title = 'Tem certeza?', text = '', action = 'Confirmar', danger = true } = {}) {
     if (!dlg) return Promise.resolve(window.confirm(text || title)); // sem o modal na página, cai no padrão do navegador
+    if (resolver || document.querySelector('dialog[open]')) return Promise.resolve(false); // nunca dois modais ao mesmo tempo
     return new Promise((resolve) => {
         resolver = resolve;
         opener = document.activeElement;
@@ -20,6 +23,7 @@ function open({ title = 'Tem certeza?', text = '', action = 'Confirmar', danger 
         const yes = dlg.querySelector('[data-confirm-yes]');
         yes.textContent = action;
         yes.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+        dlg.classList.toggle('is-danger', danger);
         yes.disabled = false;
         yes.classList.remove('is-loading');
         dlg.querySelector('[data-confirm-no]').disabled = false;
@@ -28,15 +32,16 @@ function open({ title = 'Tem certeza?', text = '', action = 'Confirmar', danger 
     });
 }
 
-function close(result) {
-    if (dlg?.open) dlg.close();
+async function close(result) {
     const r = resolver; resolver = null;
+    const back = opener; opener = null;
+    await closeAnimated(dlg);
     r?.(result);
-    if (opener && document.contains(opener)) opener.focus();
-    opener = null;
+    if (back && document.contains(back)) back.focus();
 }
 
 if (dlg) {
+    trapFocus(dlg);
     dlg.querySelector('[data-confirm-yes]').addEventListener('click', () => {
         const yes = dlg.querySelector('[data-confirm-yes]');
         if (yes.disabled) return;

@@ -22,6 +22,7 @@
             <a href="{{ route('home') }}" aria-current="{{ $is('home') }}">Início</a>
             <a href="{{ route('discover') }}" aria-current="{{ $is('discover', 'search') }}">Explorar</a>
             <a href="{{ $me->profileUrl('biblioteca') }}" aria-current="{{ $tabNow('biblioteca', 'avaliacoes') }}">Biblioteca</a>
+            <a href="{{ route('collages.index') }}" aria-current="{{ $is('collages.*') }}">Colagens</a>
             <a href="{{ route('community') }}" aria-current="{{ $is('community') }}">Comunidade</a>
             <a href="{{ route('spotify.index') }}" aria-current="{{ $is('spotify.*') }}">Spotify</a>
         </nav>
@@ -36,6 +37,7 @@
                     <a href="{{ route('profile') }}"><x-icon name="user" /> Meu perfil</a>
                     <a href="{{ $me->profileUrl('favoritos') }}"><x-icon name="heart" /> Favoritos</a>
                     <a href="{{ route('lists.index') }}"><x-icon name="list" /> Listas</a>
+                    <a href="{{ route('collages.index') }}"><x-icon name="disc" /> Colagens</a>
                     <a href="{{ route('stats.index') }}"><x-icon name="chart" /> Estatísticas</a>
                     <a href="{{ route('spotify.index') }}"><x-icon name="headphones" /> Spotify</a>
                     <a href="{{ route('settings.edit') }}"><x-icon name="settings" /> Configurações</a>
@@ -95,5 +97,6 @@
 </nav>
 
 @include('partials.confirm-dialog')
+@include('partials.unsaved-dialog')
 </body>
 </html>

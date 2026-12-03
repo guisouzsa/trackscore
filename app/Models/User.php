@@ -87,6 +87,7 @@ class User extends Authenticatable
     public function library() { return $this->hasMany(LibraryEntry::class); }
     public function lists() { return $this->hasMany(MusicList::class); }
     public function activities() { return $this->hasMany(Activity::class); }
+    public function collages() { return $this->hasMany(Collage::class); }
     public function favoriteAlbums() { return $this->belongsToMany(Album::class, 'favorites')->withPivot('highlight_position')->withTimestamps(); }
     public function favoriteTracks() { return $this->belongsToMany(Track::class, 'favorite_tracks')->withTimestamps(); }
     public function favoriteArtists() { return $this->belongsToMany(Artist::class, 'favorite_artists')->withTimestamps(); }

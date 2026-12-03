@@ -6,6 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="ts-user" content="{{ auth()->id() }}">
 <title>{{ $__full }}</title>
 <meta name="description" content="{{ $__desc }}">
 <meta name="theme-color" content="#0A1F44">
@@ -21,4 +22,4 @@
 <meta property="og:url" content="{{ url()->current() }}">
 <meta name="twitter:card" content="summary_large_image">
 @stack('head')
-@vite(['resources/css/app.css', 'resources/js/app.js'])
+@vite(['resources/css/app.css', 'resources/css/liquid.css', 'resources/js/app.js'])

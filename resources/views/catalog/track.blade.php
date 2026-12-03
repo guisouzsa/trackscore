@@ -49,7 +49,7 @@
             <section class="section" id="avaliar" style="margin-top:var(--s-5)">
                 <div class="section-head"><h2>{{ $myReview ? 'Sua avaliação' : 'Avaliar esta música' }}</h2></div>
                 @auth
-                    <form method="POST" action="{{ route('track_reviews.store', $track) }}" class="panel">@csrf
+                    <form method="POST" action="{{ route('track_reviews.store', $track) }}" class="panel" data-guard="Avaliação da música" data-draft>@csrf
                         <div class="field"><span class="label">Sua nota</span><x-rating-input :value="old('rating', $myReview?->rating)" />@error('rating')<span class="error-text" role="alert">{{ $message }}</span>@enderror</div>
                         <div class="field"><label for="comentario">Comentário <span class="muted">(opcional)</span></label><textarea class="textarea" id="comentario" name="comentario" maxlength="2000">{{ old('comentario', $myReview?->body) }}</textarea>@error('comentario')<span class="error-text" role="alert">{{ $message }}</span>@enderror</div>
                         <button class="btn btn-primary" type="submit">{{ $myReview ? 'Salvar alterações' : 'Publicar avaliação' }}</button>
@@ -57,7 +57,7 @@
                     </form>
                     @if($myReview)
                         <a class="btn btn-ghost btn-sm" style="margin-top:var(--s-3)" href="{{ route('cards.track', $myReview) }}"><x-icon name="share" /> Criar card</a>
-                        <form method="POST" action="{{ route('track_reviews.destroy', $myReview) }}" style="margin-top:var(--s-3)" data-confirm="Sua nota e seu comentário sobre esta música serão removidos." data-confirm-title="Excluir avaliação da música?">@csrf @method('DELETE')
+                        <form method="POST" action="{{ route('track_reviews.destroy', $myReview) }}" style="margin-top:var(--s-3)" data-confirm="Sua nota e seu comentário sobre esta música serão removidos permanentemente. Isso não pode ser desfeito." data-confirm-title="Excluir avaliação da música?">@csrf @method('DELETE')
                             <button class="btn btn-danger btn-sm" type="submit"><x-icon name="trash" /> Excluir</button></form>
                     @endif
                 @else

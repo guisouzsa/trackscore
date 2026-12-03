@@ -1,9 +1,11 @@
 /* TrackScore — comportamento de interface (sem dependências). */
 import './toasts.js';
 import './confirm.js';
+import './guard.js';
 import './notifications.js';
 import './forms.js';
 import './responsive.js';
+import './liquid.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

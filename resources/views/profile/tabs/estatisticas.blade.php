@@ -10,10 +10,40 @@
     <x-empty icon="chart" title="Ainda não há avaliações para gerar estatísticas" />
 @else
     <div class="tiles">
-        <div class="tile"><strong>{{ $counts['albums'] }}</strong><span>álbuns avaliados</span></div>
+        <div class="tile glass"><strong>{{ $counts['albums'] }}</strong><span>álbuns avaliados</span></div>
         <div class="tile"><strong>{{ $counts['tracks'] }}</strong><span>músicas avaliadas</span></div>
         <div class="tile"><strong>{{ $avg ? number_format($avg, 2, ',', '') : '—' }}</strong><span>nota média</span></div>
         <div class="tile"><strong>{{ $counts['favAlbums'] }}</strong><span>álbuns favoritos</span></div>
+    </div>
+    @php
+        $cur = $compare['current']; $prev = $compare['previous'];
+        $delta = fn ($a, $b) => $b ? (($a - $b) >= 0 ? '+' : '−').abs($a - $b) : ($a ? '+'.$a : '0');
+        $mm = max(collect($monthly)->max('count'), 1); $moodTotal = max(array_sum($mood), 1);
+    @endphp
+    <div class="grid-2 stats-top" style="margin-top:var(--s-5)">
+        <section class="panel glass"><h3>Últimos 30 dias <span class="opt">vs. 30 dias anteriores</span></h3>
+            <dl class="cmp">
+                <div><dt>Álbuns avaliados</dt><dd><b>{{ $cur['albums'] }}</b> <small>{{ $delta($cur['albums'], $prev['albums']) }} ({{ $prev['albums'] }} antes)</small></dd></div>
+                <div><dt>Músicas avaliadas</dt><dd><b>{{ $cur['tracks'] }}</b> <small>{{ $delta($cur['tracks'], $prev['tracks']) }} ({{ $prev['tracks'] }} antes)</small></dd></div>
+                <div><dt>Nota média dos álbuns</dt><dd><b>{{ $cur['avg'] ? number_format($cur['avg'], 2, ',', '') : '—' }}</b> <small>{{ $prev['avg'] ? 'antes: '.number_format($prev['avg'], 2, ',', '') : 'sem avaliações antes' }}</small></dd></div>
+            </dl>
+        </section>
+        <section class="panel"><h3>Avaliações positivas, medianas e negativas</h3>
+            <div class="mood" role="img" aria-label="{{ $mood['positive'] }} positivas, {{ $mood['mid'] }} intermediárias, {{ $mood['negative'] }} negativas">
+                <i class="pos" style="flex:{{ $mood['positive'] }}"></i><i class="mid" style="flex:{{ $mood['mid'] }}"></i><i class="neg" style="flex:{{ $mood['negative'] }}"></i>
+            </div>
+            <ul class="mood-legend"><li><i class="pos"></i>Positivas (4 a 5): {{ $mood['positive'] }} · {{ round($mood['positive'] / $moodTotal * 100) }}%</li><li><i class="mid"></i>Intermediárias (2,5 a 3,5): {{ $mood['mid'] }} · {{ round($mood['mid'] / $moodTotal * 100) }}%</li><li><i class="neg"></i>Negativas (0,5 a 2): {{ $mood['negative'] }} · {{ round($mood['negative'] / $moodTotal * 100) }}%</li></ul>
+            <p class="glass-note">Metodologia: contagem de álbuns avaliados por faixa de nota. As faixas são definições do Track Score.</p>
+        </section>
+        <section class="panel" style="grid-column:1/-1"><h3>Avaliações por mês <span class="opt">últimos 12 meses</span></h3>
+            <div class="bars wide months">@foreach($monthly as $m)<div class="bar" title="{{ $m['count'] }} avaliações{{ $m['avg'] ? ', média '.number_format($m['avg'], 2, ',', '') : '' }}"><i style="height:{{ $m['count'] ? max(4, $m['count'] / $mm * 100) : 0 }}%"></i><span>{{ $m['label'] }}</span></div>@endforeach</div>
+            <p class="glass-note">Contagem de álbuns avaliados por mês (data da avaliação no Track Score).</p>
+        </section>
+        @if($newArtists->isNotEmpty())
+        <section class="panel" style="grid-column:1/-1"><h3>Descobertas recentes <span class="opt">artistas avaliados pela 1ª vez nos últimos 30 dias</span></h3>
+            <div class="chips">@foreach($newArtists as $a)<a class="chip" href="{{ route('artists.show', $a->slug) }}">{{ $a->name }}</a>@endforeach</div>
+        </section>
+        @endif
     </div>
     <div class="grid-2" style="margin-top:var(--s-5)">
         <section class="panel"><h3>Distribuição das notas</h3>

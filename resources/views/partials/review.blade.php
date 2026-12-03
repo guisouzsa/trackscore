@@ -33,7 +33,7 @@
             @auth
                 @can('delete', $review)
                     <a href="{{ route('cards.album', $review) }}"><x-icon name="share" /> Card</a>
-                    <form method="POST" action="{{ route('reviews.destroy', $review) }}" class="inline-form" data-confirm="Sua avaliação e os comentários dela serão removidos." data-confirm-title="Excluir avaliação?">@csrf @method('DELETE')
+                    <form method="POST" action="{{ route('reviews.destroy', $review) }}" class="inline-form" data-confirm="Sua avaliação e os comentários dela serão removidos permanentemente. Isso não pode ser desfeito." data-confirm-title="Excluir avaliação?">@csrf @method('DELETE')
                         <button type="submit"><x-icon name="trash" /> Excluir</button>
                     </form>
                 @endcan

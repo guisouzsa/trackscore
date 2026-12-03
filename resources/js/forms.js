@@ -75,3 +75,11 @@ $$('[data-banner-pos]').forEach((range) => {
     const target = document.querySelector(range.dataset.bannerPos);
     range.addEventListener('input', () => { if (target) target.style.backgroundPosition = `center ${range.value}%`; });
 });
+
+/* Intervalo personalizado: só mostra as datas quando o período é "custom" (e não envia antes de preencher). */
+$$('[data-period]').forEach((sel) => {
+    const range = sel.closest('form')?.querySelector('[data-range]');
+    sel.addEventListener('change', (e) => { if (sel.value === 'custom') { e.stopImmediatePropagation(); if (range) range.hidden = false; range?.querySelector('input')?.focus(); } }, true);
+});
+/* Atraso escalonado da entrada das capas. */
+$$('.is-reveal').forEach((g) => [...g.children].forEach((c, i) => c.style.setProperty('--i', i)));

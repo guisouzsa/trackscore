@@ -1,4 +1,6 @@
 /* Edição de perfil: seletores de imagem (com redução no navegador), prévia ao vivo, alterações não salvas e envio resiliente. */
+import { register, touch } from './guard.js';
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const toast = window.TrackScore?.toast;
@@ -22,10 +24,10 @@ function init() {
         bar.classList.toggle('is-dirty', d); bar.classList.remove('is-error');
         saveBtn.disabled = !d || saving; discardBtn.disabled = !d || saving;
         msg.textContent = saving ? 'Salvando…' : d ? 'Você tem alterações não salvas' : 'Sem alterações';
+        touch();
     };
     form.addEventListener('input', () => { syncText(); refresh(); });
     form.addEventListener('change', () => { syncText(); refresh(); });
-    window.addEventListener('beforeunload', (e) => { if (isDirty() && !saving) { e.preventDefault(); e.returnValue = ''; } });
 
     /* ---------------- prévia de texto/cor ---------------- */
     const val = (n) => form.elements[n]?.value ?? '';
@@ -134,10 +136,11 @@ function init() {
 
     /* ---------------- envio (sem perder o que foi digitado em caso de falha) ---------------- */
     const clearErrors = () => { $$('.is-invalid', form).forEach((e) => e.classList.remove('is-invalid')); $$('[data-js-err]', form).forEach((e) => e.remove()); };
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (saving || !isDirty()) return;
+    /* Salva sem recarregar. `go` = ir para a página do perfil ao concluir (envio normal); o modal de saída passa go=false e segue o próprio destino. */
+    async function doSave(go) {
+        if (saving) return { ok: false, message: 'Já estamos salvando.' };
         saving = true; saveBtn.classList.add('is-loading'); refresh(); clearErrors();
+        let result = { ok: false, message: 'Não foi possível salvar.' };
         try {
             const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
             if (res.status === 422) {
@@ -153,17 +156,24 @@ function init() {
                 toast?.error('Revise os campos destacados. Nada foi perdido.');
                 first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 bar.classList.add('is-error'); msg.textContent = 'Corrija os campos destacados';
-                return;
+                result = { ok: false, message: 'Revise os campos destacados no formulário.' };
+            } else if (!res.ok) throw new Error(res.status);
+            else {
+                const data = await res.json();
+                base = snapshot();                  // nada pendente: libera a saída sem aviso
+                result = { ok: true };
+                saving = false; refresh();
+                if (go) location.assign(data.redirect || location.href);
             }
-            if (!res.ok) throw new Error(res.status);
-            const data = await res.json();
-            base = snapshot();                  // nada pendente: libera a saída sem aviso
-            location.assign(data.redirect || location.href);
         } catch {
             toast?.error('Sem conexão com o servidor. Suas alterações continuam aqui; tente salvar de novo.');
             bar.classList.add('is-error'); msg.textContent = 'Não foi possível salvar. Tente novamente.';
+            result = { ok: false, message: 'Sem conexão com o servidor.' };
         } finally { saving = false; saveBtn.classList.remove('is-loading'); if (!bar.classList.contains('is-error')) refresh(); else { saveBtn.disabled = false; discardBtn.disabled = false; } }
-    });
+        return result;
+    }
+    form.addEventListener('submit', (e) => { e.preventDefault(); if (!isDirty()) return; doSave(true); });
+    register({ name: 'Perfil', isDirty: () => isDirty() && !saving, save: () => doSave(false), discard: () => discardBtn.click() });
 
     /* ---------------- navegação lateral ---------------- */
     const links = $$('.pe-nav a'), secs = links.map((a) => $(a.getAttribute('href')));

@@ -147,7 +147,7 @@
 
             <section class="pe-sec" id="conta" aria-labelledby="h-co">
                 <header><h2 id="h-co">Conta</h2><p>Senha e integrações.</p></header>
-                <form method="POST" action="{{ route('settings.password') }}" novalidate>@csrf @method('PUT')
+                <form method="POST" action="{{ route('settings.password') }}" novalidate data-guard="Senha">@csrf @method('PUT')
                     <div class="form-row">
                         <div class="field"><label for="current_password">Senha atual</label><input class="input @error('current_password') is-invalid @enderror" type="password" id="current_password" name="current_password" autocomplete="current-password" required>@error('current_password')<span class="error-text" role="alert">{{ $message }}</span>@enderror</div>
                         <div class="field"><label for="password">Nova senha</label><input class="input @error('password') is-invalid @enderror" type="password" id="password" name="password" autocomplete="new-password" minlength="8" required>@error('password')<span class="error-text" role="alert">{{ $message }}</span>@enderror</div>
@@ -159,7 +159,7 @@
                 <h3 id="spotify" style="font-size:.95rem">Spotify <span class="opt">opcional</span></h3>
                 <p class="text-2" style="font-size:.9rem;margin:var(--s-2) 0 var(--s-3)">Conecte para ver seus artistas e músicas mais ouvidos, com dados reais do Spotify separados das suas avaliações.</p>
                 @if($user->spotifyConnection)
-                    <form method="POST" action="{{ route('spotify.disconnect') }}" data-confirm="Os tokens guardados serão apagados e as estatísticas do Spotify deixam de aparecer." data-confirm-title="Desconectar Spotify?">@csrf @method('DELETE')<button class="btn btn-danger btn-sm" type="submit">Desconectar Spotify</button></form>
+                    <form method="POST" action="{{ route('spotify.disconnect') }}" data-confirm="Isto só encerra a conexão: os tokens guardados são apagados e as estatísticas do Spotify deixam de aparecer. Suas avaliações, favoritos, listas e biblioteca do Track Score não são afetados, e você pode reconectar quando quiser." data-confirm-title="Desconectar Spotify?">@csrf @method('DELETE')<button class="btn btn-danger btn-sm" type="submit">Desconectar Spotify</button></form>
                 @elseif($spotifyConfigured)
                     <a class="btn btn-ghost" href="{{ route('spotify.connect') }}">Conectar com Spotify</a>
                 @else

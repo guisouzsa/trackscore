@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CollageController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HealthController;
@@ -55,6 +56,7 @@ Route::get('/@{username}/listas/{slug}', [ListController::class, 'show'])->name(
 // Endereços antigos (/u/...) continuam funcionando.
 Route::get('/u/{path}', fn (string $path) => redirect('/@'.$path, 301))->where('path', '.*');
 Route::get('/listas', [ListController::class, 'index'])->name('lists.index');
+Route::get('/colagens/{collage}', [CollageController::class, 'show'])->whereUuid('collage')->name('collages.show');
 
 // ---------------------------------------------------------------- autenticado
 Route::middleware('auth')->group(function () {
@@ -74,6 +76,16 @@ Route::middleware('auth')->group(function () {
     Route::delete('/avaliacoes/{review}', [ReviewController::class, 'destroyAlbum'])->name('reviews.destroy');
     Route::post('/musicas/{track}/avaliacao', [ReviewController::class, 'storeTrack'])->name('track_reviews.store');
     Route::delete('/avaliacoes-musicas/{review}', [ReviewController::class, 'destroyTrack'])->name('track_reviews.destroy');
+
+    // Colagens
+    Route::get('/colagens', [CollageController::class, 'index'])->name('collages.index');
+    Route::post('/colagens', [CollageController::class, 'store'])->name('collages.store');
+    Route::get('/colagens/albuns', [CollageController::class, 'search'])->name('collages.search')->middleware('throttle:60,1');
+    Route::get('/colagens/fonte', [CollageController::class, 'source'])->name('collages.source')->middleware('throttle:40,1');
+    Route::post('/colagens/{collage}/duplicar', [CollageController::class, 'duplicate'])->whereUuid('collage')->name('collages.duplicate');
+    Route::get('/colagens/{collage}/editar', [CollageController::class, 'edit'])->whereUuid('collage')->name('collages.edit');
+    Route::put('/colagens/{collage}', [CollageController::class, 'update'])->whereUuid('collage')->name('collages.update');
+    Route::delete('/colagens/{collage}', [CollageController::class, 'destroy'])->whereUuid('collage')->name('collages.destroy');
 
     // Music Cards (editor no navegador; nada é gerado nem guardado no servidor)
     Route::get('/avaliacoes/{review}/cartao', [ShareCardController::class, 'album'])->name('cards.album');

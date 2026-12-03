@@ -195,7 +195,28 @@ class ProfileController extends Controller
         $topGenres = DB::table('reviews')->join('album_genre', 'album_genre.album_id', '=', 'reviews.album_id')->join('genres', 'genres.id', '=', 'album_genre.genre_id')
             ->where('reviews.user_id', $user->id)->selectRaw('genres.name, count(*) c')->groupBy('genres.name')->orderByDesc('c')->limit(8)->get();
         $byYear = $reviews()->selectRaw(Sql::year('reviews.created_at').' y, count(*) c')->groupBy('y')->orderBy('y')->pluck('c', 'y');
+        // Evolução mensal (últimos 12 meses) e comparação entre períodos: só avaliações reais do Track Score.
+        $since = now()->startOfMonth()->subMonths(11);
+        $rows = $reviews()->where('created_at', '>=', $since)->selectRaw(Sql::yearMonth('reviews.created_at').' ym, count(*) c, avg(rating) a')->groupBy('ym')->get()->keyBy('ym');
+        $monthly = collect(range(0, 11))->map(function ($i) use ($since, $rows) {
+            $m = $since->copy()->addMonths($i); $row = $rows->get($m->format('Y-m'));
+            return ['label' => $m->translatedFormat('M/y'), 'count' => (int) ($row->c ?? 0), 'avg' => $row ? round((float) $row->a, 2) : null];
+        });
+        $win = function ($from, $to) use ($user) {
+            $a = Review::where('user_id', $user->id)->whereBetween('created_at', [$from, $to]);
+            $b = \App\Models\TrackReview::where('user_id', $user->id)->whereBetween('created_at', [$from, $to]);
+            return ['albums' => (clone $a)->count(), 'tracks' => (clone $b)->count(), 'avg' => (clone $a)->avg('rating')];
+        };
+        $compare = ['current' => $win(now()->subDays(30), now()), 'previous' => $win(now()->subDays(60), now()->subDays(30))];
+        $d = Review::distribution($reviews());
+        $mood = ['positive' => 0, 'mid' => 0, 'negative' => 0];
+        foreach ($d as $k => $n) { if ((float) $k >= 4) $mood['positive'] += $n; elseif ((float) $k >= 2.5) $mood['mid'] += $n; else $mood['negative'] += $n; }
+        $newArtists = DB::table('reviews')->join('album_artist', fn ($j) => $j->on('album_artist.album_id', '=', 'reviews.album_id')->where('album_artist.is_primary', true))
+            ->join('artists', 'artists.id', '=', 'album_artist.artist_id')->where('reviews.user_id', $user->id)
+            ->selectRaw('artists.name, artists.slug, min(reviews.created_at) first_at')->groupBy('artists.id', 'artists.name', 'artists.slug')
+            ->havingRaw('min(reviews.created_at) >= ?', [now()->subDays(30)])->orderByDesc('first_at')->limit(8)->get();
         return [
+            'monthly' => $monthly, 'compare' => $compare, 'mood' => $mood, 'newArtists' => $newArtists,
             'distribution' => Review::distribution($reviews()), 'topArtists' => $this->reviewedArtists($user)->limit(8)->get(), 'topGenres' => $topGenres, 'byYear' => $byYear,
             'best' => $reviews()->with('album.artists')->orderByDesc('rating')->latest()->limit(5)->get(),
             'spotify' => ($isMe || $can('spotify')) && $user->spotifyConnection ? $spotify->snapshot($user) : null,
