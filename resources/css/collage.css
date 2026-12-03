@@ -111,17 +111,6 @@
 .sel label { display: flex; gap: 8px; align-items: center; font-size: .8rem; justify-content: space-between; }
 .sel input { width: 55%; }
 
-/* lista de colagens */
-.col-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-4); }
-.col-card { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; display: grid; }
-.col-card .thumbs { display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 1; background: var(--tint-2); }
-.col-card .thumbs span { background: var(--tint-2); overflow: hidden; }
-.col-card .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.col-card .meta { padding: var(--s-3) var(--s-3) 0; display: grid; }
-.col-card .meta small { color: var(--text-3); font-size: .76rem; }
-.col-card .row-actions { display: flex; gap: 4px; padding: 0 var(--s-3) var(--s-2); }
-.col-card form { display: inline; }
-
 /* celular: prévia em destaque no topo, etapas como abas rolantes logo abaixo */
 @media (max-width: 1000px) {
     .col-shell { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }

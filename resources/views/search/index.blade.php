@@ -89,7 +89,7 @@
         @if($history->isNotEmpty())
             <section>
                 <div class="section-head"><h2>Pesquisas recentes</h2>
-                    <form method="POST" action="{{ route('search.history.clear') }}">@csrf @method('DELETE')<button class="btn btn-ghost btn-sm" type="submit">Limpar</button></form></div>
+                    <form method="POST" action="{{ route('search.history.clear') }}" data-confirm="O histórico de buscas será apagado." data-confirm-title="Limpar histórico?" data-confirm-action="Limpar">@csrf @method('DELETE')<button class="btn btn-ghost btn-sm" type="submit">Limpar</button></form></div>
                 <div class="chips">@foreach($history as $h)<a class="chip" href="{{ route('search', ['q' => $h->term]) }}">{{ $h->term }}</a>@endforeach</div>
             </section>
         @endif

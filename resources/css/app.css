@@ -984,3 +984,33 @@ details.fold[open] > summary { margin-bottom: var(--s-3); }
 @media (max-width: 640px) { .months .bar span { writing-mode: vertical-rl; transform: rotate(180deg); height: 34px; } }
 .act-pair { display: inline-flex; gap: 6px; } .act-pair form { display: inline; }
 @media (max-width: 640px) { .act-pair { width: 100%; } .act-pair > *, .act-pair .btn { flex: 1 1 0; } .act-pair form { display: flex; } .act-pair form .btn { flex: 1; } }
+
+/* Lista de colagens (a página de listagem não carrega collage.css) */
+.col-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-4); align-items: stretch; }
+.col-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; min-width: 0; }
+.col-card .thumbs { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 1; background: var(--bg-2); gap: 1px; }
+.col-card .thumbs[data-n="0"], .col-card .thumbs[data-n="1"] { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.col-card .thumbs[data-n="2"] { grid-template-rows: 1fr; }
+.col-card .thumbs[data-n="3"] span:first-child { grid-row: span 2; }
+.col-card .thumbs .is-empty { display: grid; place-items: center; color: var(--text-4); }
+.col-card .thumbs .is-empty svg { width: 34px; height: 34px; }
+.col-card .thumbs span { background: var(--surface-2); overflow: hidden; min-width: 0; min-height: 0; }
+.col-card .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.col-card .meta { display: grid; gap: 2px; padding: var(--s-3) var(--s-3) var(--s-2); flex: 1; align-content: start; min-width: 0; }
+.col-card .meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-card .meta small { color: var(--text-3); font-size: .76rem; }
+.col-card .row-actions { display: flex; align-items: center; gap: 2px; padding: var(--s-1) var(--s-2) var(--s-2); border-top: 1px solid var(--line); margin-top: auto; }
+.col-card .row-actions form { display: contents; }
+.col-card .row-actions .btn-text { flex: none; display: inline-flex; align-items: center; min-height: 36px; line-height: 1.2; }
+@media (max-width: 640px) { .col-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); } .col-card .row-actions { padding-inline: var(--s-1); } .col-card .row-actions .btn-text { padding-inline: 5px; font-size: .8rem; } }
+.col-card .row-actions form:last-child .btn-text { margin-left: auto; }
+.col-card .row-actions form:last-child .btn-text:hover { color: var(--danger); }
+
+/* Troca de seção do perfil sem recarregar */
+.profile-body.is-swapping { opacity: .55; transition: opacity var(--dur) var(--ease); pointer-events: none; }
+
+/* Cores de destaque: no celular, 4 por linha e a última linha centralizada */
+@media (max-width: 640px) {
+    .swatches { justify-content: center; gap: 14px 16px; max-width: calc(4 * 40px + 3 * 16px); margin-inline: auto; }
+    .swatch span { width: 40px; height: 40px; }
+}

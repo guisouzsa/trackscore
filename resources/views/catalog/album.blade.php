@@ -50,7 +50,7 @@
                             @foreach($statuses as $key => $label)
                                 <form method="POST" action="{{ route('library.set', $album) }}">@csrf<input type="hidden" name="status" value="{{ $key }}"><button type="submit">@if($entry && $entry->status === $key)<x-icon name="check" />@else<span style="width:18px"></span>@endif {{ $label }}</button></form>
                             @endforeach
-                            @if($entry)<hr><form method="POST" action="{{ route('library.remove', $album) }}">@csrf @method('DELETE')<button type="submit"><x-icon name="x" /> Remover da biblioteca</button></form>@endif
+                            @if($entry)<hr><form method="POST" action="{{ route('library.remove', $album) }}" data-confirm="O álbum sai da sua biblioteca. Sua avaliação e seus favoritos não são apagados." data-confirm-title="Remover da biblioteca?" data-confirm-action="Remover">@csrf @method('DELETE')<button type="submit"><x-icon name="x" /> Remover da biblioteca</button></form>@endif
                         </div>
                     </div>
                     @if($userLists->isNotEmpty())

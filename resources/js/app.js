@@ -6,6 +6,7 @@ import './notifications.js';
 import './forms.js';
 import './responsive.js';
 import './liquid.js';
+import './profile-tabs.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -22,6 +23,7 @@ function bindCover(img) {
     img.addEventListener('error', fail, { once: true });
 }
 $$('.cover img').forEach(bindCover);
+document.addEventListener('ts:content', (e) => $$('.cover img', e.detail?.root || document).forEach(bindCover));
 
 /* ---------- Menus (dropdown) ---------- */
 $$('[data-menu]').forEach((menu) => {

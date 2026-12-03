@@ -13,8 +13,8 @@
     @else
         <div class="col-cards">
             @foreach($collages as $c)
-                <article class="col-card"><a href="{{ route('collages.edit', $c) }}" class="thumbs" aria-label="Editar {{ $c->title }}">
-                    @foreach(collect($c->items)->take(4) as $it)@php($ref = $it['ref'] ?? $it['id'] ?? null)<span>@if(($it['src'] ?? 'ts') === 'ts' && ($it['kind'] ?? 'album') === 'album' && ! empty($covers[$ref]))<img src="{{ \App\Support\Music\Images::cover($covers[$ref], 300) }}" alt="" loading="lazy">@endif</span>@endforeach</a>
+                <article class="col-card">@php($shown = collect($c->items)->take(4))<a href="{{ route('collages.edit', $c) }}" class="thumbs" data-n="{{ $shown->count() }}" aria-label="Editar {{ $c->title }}">
+                    @forelse($shown as $it)@php($ref = $it['ref'] ?? $it['id'] ?? null)<span>@if(($it['src'] ?? 'ts') === 'ts' && ($it['kind'] ?? 'album') === 'album' && ! empty($covers[$ref]))<img src="{{ \App\Support\Music\Images::cover($covers[$ref], 300) }}" alt="" loading="lazy">@endif</span>@empty<span class="is-empty" aria-hidden="true"><x-icon name="disc" /></span>@endforelse</a>
                     <div class="meta"><b>{{ $c->title }}</b><small>{{ count($c->items ?? []) }} itens · {{ $c->is_public ? 'link público' : 'privada' }}</small></div>
                     <div class="row-actions"><a class="btn-text" href="{{ route('collages.edit', $c) }}">Editar</a><form method="POST" action="{{ route('collages.duplicate', $c) }}">@csrf<button class="btn-text" type="submit">Duplicar</button></form>
                     <form method="POST" action="{{ route('collages.destroy', $c) }}" data-confirm="A colagem será excluída. Os álbuns não são afetados." data-confirm-title="Excluir colagem?">@csrf @method('DELETE')<button class="btn-text" type="submit">Excluir</button></form></div></article>
