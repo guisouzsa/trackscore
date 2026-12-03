@@ -40,13 +40,13 @@ const blob = (g, x, y, rad, c0, c1 = 'rgb(255 255 255 / 0)') => { const gr = g.c
 const BG = {
     /* minimalistas */
     black: { label: 'Preto', group: 'min', ...solid('#000000', true) },
-    graphite: { label: 'Cinza escuro', group: 'min', ...solid('#1c2229', true) },
+    graphite: { label: 'Cinza escuro', group: 'min', ...solid('#181818', true) },
     navy: { label: 'Azul-marinho', group: 'min', ...solid('#16253b', true) },
     white: { label: 'Branco', group: 'min', ...solid('#ffffff', false) },
     paleblue: { label: 'Azul muito claro', group: 'min', ...solid('#eaf2f9', false) },
     sand: { label: 'Neutro', group: 'min', ...solid('#ece7de', false) },
     mist: { label: 'Névoa', group: 'min', ...solid('#dceaf5', false), legacy: true },
-    dark: { label: 'Escuro', group: 'min', ...solid('#0f1722', true), legacy: true },
+    dark: { label: 'Escuro', group: 'min', ...solid('#0d0d0d', true), legacy: true },
     ink: { label: 'Azul', group: 'min', ...solid('#344c65', true), legacy: true },
     /* estrelas e céu */
     stars: { label: 'Céu estrelado', group: 'sky', dark: true, paint: (g, W, H) => { night(g, W, H); starField(g, W, H, Math.round(W * H / 2600), 7); } },
@@ -74,7 +74,7 @@ const BG = {
     paper: { label: 'Papel', group: 'tex', dark: false, paint: (g, W, H) => { g.fillStyle = '#f5f0e4'; g.fillRect(0, 0, W, H); noise(g, W, H, 14, 2); const r = rng(9); g.strokeStyle = 'rgb(120 100 70 / .05)'; for (let i = 0; i < W * H / 12000; i++) { const x = r() * W, y = r() * H; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 40, y + (r() - 0.5) * 10); g.stroke(); } } },
     grain: { label: 'Granulado', group: 'tex', dark: false, paint: (g, W, H) => { g.fillStyle = '#eef1f5'; g.fillRect(0, 0, W, H); noise(g, W, H, 26, 4); } },
     editorial: { label: 'Editorial', group: 'tex', dark: false, paint: (g, W, H) => { const u = Math.min(W, H) / 1080; g.fillStyle = '#f3efe6'; g.fillRect(0, 0, W, H); noise(g, W, H, 8, 6); g.strokeStyle = 'rgb(38 55 71 / .22)'; g.lineWidth = 2 * u; g.strokeRect(30 * u, 30 * u, W - 60 * u, H - 60 * u); g.lineWidth = 1 * u; g.strokeRect(40 * u, 40 * u, W - 80 * u, H - 80 * u); } },
-    matte: { label: 'Superfície fosca', group: 'tex', dark: true, paint: (g, W, H) => { g.fillStyle = '#242a31'; g.fillRect(0, 0, W, H); blob(g, W / 2, H / 2, Math.max(W, H) * 0.75, 'rgb(255 255 255 / .06)', 'rgb(0 0 0 / .32)'); noise(g, W, H, 10, 8); } },
+    matte: { label: 'Superfície fosca', group: 'tex', dark: true, paint: (g, W, H) => { g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, W, H); blob(g, W / 2, H / 2, Math.max(W, H) * 0.75, 'rgb(255 255 255 / .06)', 'rgb(0 0 0 / .32)'); noise(g, W, H, 10, 8); } },
     print: { label: 'Impressão', group: 'tex', dark: false, paint: (g, W, H) => { const u = Math.min(W, H) / 1080; g.fillStyle = '#f4efe5'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgb(52 76 101 / .12)'; const step = 18 * u; for (let y = 0, row = 0; y < H + step; y += step, row++) for (let x = (row % 2) * step / 2; x < W + step; x += step) { const d = 0.5 + 2.4 * u * (y / H); g.beginPath(); g.arc(x, y, d, 0, 7); g.fill(); } } },
     /* liquid glass */
     'lq-glass': { label: 'Vidro azul', group: 'lq', dark: false, paint: (g, W, H) => { const u = Math.max(W, H) / 1920; g.fillStyle = '#f4f8fc'; g.fillRect(0, 0, W, H); blob(g, W * 0.2, H * 0.18, 520 * u, 'rgb(150 190 225 / .55)'); blob(g, W * 0.85, H * 0.55, 620 * u, 'rgb(120 165 210 / .4)'); blob(g, W * 0.3, H * 0.92, 560 * u, 'rgb(175 205 232 / .55)'); const l = g.createLinearGradient(0, 0, W, H * 0.5); l.addColorStop(0.35, 'rgb(255 255 255 / 0)'); l.addColorStop(0.5, 'rgb(255 255 255 / .55)'); l.addColorStop(0.65, 'rgb(255 255 255 / 0)'); g.fillStyle = l; g.fillRect(0, 0, W, H); } },
@@ -86,14 +86,14 @@ const BG = {
     'custom-gradient': { label: 'Duas cores', group: 'custom', custom: true, paint: (g, W, H, ctx) => { const l = g.createLinearGradient(0, 0, W * 0.3, H); l.addColorStop(0, ctx.c1); l.addColorStop(1, mix(ctx.c1, ctx.c2, ctx.intensity / 100)); g.fillStyle = l; g.fillRect(0, 0, W, H); } },
 };
 const BG_GROUPS = { min: 'Minimalistas', sky: 'Estrelas e céu', grad: 'Gradientes', tex: 'Texturas', lq: 'Liquid glass', custom: 'Personalizados' };
-const bgDark = (cfg) => { const b = BG[cfg.bg] || BG.white; return b.custom ? lum(cfg.c1 || '#0f1722') < 0.5 : b.dark; };
+const bgDark = (cfg) => { const b = BG[cfg.bg] || BG.white; return b.custom ? lum(cfg.c1 || '#0d0d0d') < 0.5 : b.dark; };
 const bgCache = new Map();
 function paintBg(g, W, H, cfg, coverColor) {
     const b = BG[cfg.bg] || BG.white, key = `${cfg.bg}|${W}|${H}|${b.custom ? `${cfg.c1}|${cfg.c2}|${cfg.intensity}` : ''}|${b.dynamic ? (coverColor || []).join(',') : ''}`;
     let c = bgCache.get(key);
     if (!c) {
         c = document.createElement('canvas'); c.width = W; c.height = H;
-        b.paint(c.getContext('2d', { willReadFrequently: true }), W, H, { c1: cfg.c1 || '#0f1722', c2: cfg.c2 || '#344c65', intensity: cfg.intensity ?? 60, coverColor });
+        b.paint(c.getContext('2d', { willReadFrequently: true }), W, H, { c1: cfg.c1 || '#0d0d0d', c2: cfg.c2 || '#3b3b3b', intensity: cfg.intensity ?? 60, coverColor });
         if (bgCache.size > 14) bgCache.delete(bgCache.keys().next().value);
         bgCache.set(key, c);
     }
@@ -217,7 +217,7 @@ function drawStars(g, x, y, rating, size, dark) {                // x = início,
     const gap = size * 1.12;
     for (let i = 0; i < 5; i++) {
         const cx = x + size / 2 + i * gap; g.save(); starShape(g, cx, y, size / 2); g.fillStyle = dark ? 'rgb(255 255 255 / .28)' : 'rgb(38 55 71 / .18)'; g.fill(); g.clip();
-        g.fillStyle = '#f0a31a'; g.fillRect(cx - size / 2, y - size / 2, size * Math.max(0, Math.min(1, rating - i)), size); g.restore();
+        g.fillStyle = '#bdbdbd'; g.fillRect(cx - size / 2, y - size / 2, size * Math.max(0, Math.min(1, rating - i)), size); g.restore();
     }
     return size * 1.12 * 5;
 }
@@ -226,7 +226,7 @@ function pill(g, text, x, y, u, bg, fg, align = 'left') {
     g.font = `700 ${17 * u}px ${FONT}`; const w = g.measureText(text).width + 22 * u, h = 30 * u, x0 = align === 'right' ? x - w : x;
     g.fillStyle = bg; g.beginPath(); g.roundRect(x0, y, w, h, h / 2); g.fill(); g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, x0 + 11 * u, y + h / 2 + 1);
 }
-const originPill = (g, it, x, y, u, align) => it.src === 'sp' ? pill(g, 'Spotify', x, y, u, 'rgb(20 60 40 / .86)', '#9ff0bf', align) : pill(g, 'Track Score', x, y, u, 'rgb(38 55 71 / .82)', '#fff', align);
+const originPill = (g, it, x, y, u, align) => it.src === 'sp' ? pill(g, 'Spotify', x, y, u, 'rgb(20 60 40 / .86)', '#9ff0bf', align) : pill(g, 'Track Score', x, y, u, 'rgb(8 8 8 / .82)', '#fff', align);
 function badgeNum(g, n, x, y, u) { const r = 20 * u; g.fillStyle = 'rgb(15 23 34 / .82)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${r * 1.05}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), x, y + 1); }
 
 function drawPlaceholder(g, s, i, sample) {
@@ -236,7 +236,7 @@ function drawPlaceholder(g, s, i, sample) {
 }
 
 function render(g, W, H, model, ui = {}) {
-    const cfg = model.config, sh = cfg.show, dark = bgDark(cfg), fg = dark ? '#ffffff' : '#263747', fg2 = dark ? 'rgb(255 255 255 / .68)' : '#526475';
+    const cfg = model.config, sh = cfg.show, dark = bgDark(cfg), fg = dark ? '#ffffff' : '#080808', fg2 = dark ? 'rgb(255 255 255 / .68)' : '#5a5a5a';
     const { u, pad, rect } = metrics(W, H, cfg, model), items = model.items;
     g.clearRect(0, 0, W, H); paintBg(g, W, H, cfg, BG[cfg.bg]?.dynamic ? avgColor(items) : null);
     const al = cfg.align, ax = al === 'center' ? W / 2 : pad;
@@ -285,7 +285,7 @@ function render(g, W, H, model, ui = {}) {
             if ((sh.stars || sh.rating) && a.rating != null) { const yy = p.y + dy + fs * 2.3; let x2 = xx; if (sh.stars) x2 += drawStars(g, x2, yy, a.rating, fs * 0.62, dark) + fs * 0.3; if (sh.rating) { g.font = `700 ${fs * 0.7}px ${FONT}`; g.fillStyle = fg; g.fillText(fmtRating(a.rating), x2, yy); } }
             if (sh.origin) originPill(g, it, p.row.x0 + p.row.w, p.y - 15 * u, u, 'right');
         }
-        if (ui.selected === it.key) { g.save(); g.translate(p.x, p.y); g.rotate((p.r * Math.PI) / 180); g.strokeStyle = '#3f6489'; g.lineWidth = 4 * u; g.setLineDash([14 * u, 8 * u]); g.strokeRect(-s / 2 - 6 * u, -s / 2 - 6 * u, s + 12 * u, s + 12 * u); g.restore(); }
+        if (ui.selected === it.key) { g.save(); g.translate(p.x, p.y); g.rotate((p.r * Math.PI) / 180); g.strokeStyle = '#f5f5f5'; g.lineWidth = 4 * u; g.setLineDash([14 * u, 8 * u]); g.strokeRect(-s / 2 - 6 * u, -s / 2 - 6 * u, s + 12 * u, s + 12 * u); g.restore(); }
     }
     if (cfg.layout === 'split') order.forEach(({ p }) => { if (p.label) { g.textAlign = 'left'; g.textBaseline = 'top'; g.font = `700 ${22 * u}px ${FONT}`; g.fillStyle = fg2; g.fillText(p.label.text.toUpperCase().split('').join(' '), p.label.x, p.label.y + 6 * u); } });
     model.cache = pl;
@@ -301,7 +301,7 @@ function render(g, W, H, model, ui = {}) {
 }
 function drawBrand(g, x, cy, u, dark, fg) {
     const s = 36 * u; g.save(); g.translate(x, cy - s / 2); g.scale(s / 64, s / 64);
-    LOGO.forEach((p, i) => { g.fillStyle = i % 2 ? (dark ? '#7fa8ff' : '#3f6489') : (dark ? '#fff' : '#344c65'); g.fill(p); }); g.restore();
+    LOGO.forEach((p, i) => { g.fillStyle = i % 2 ? (dark ? '#929292' : '#292929') : (dark ? '#fff' : '#080808'); g.fill(p); }); g.restore();
     g.font = `700 ${24 * u}px ${FONT}`; g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Track Score', x + s + 10 * u, cy + 1);
 }
 
@@ -359,19 +359,19 @@ const TEMPLATES = [
     { id: 'basic', group: 'ts', name: 'Mínimo', desc: 'Fundo preto e capas. Nada além disso.', cfg: { layout: 'grid', bg: 'black', gap: 14, show: {} }, src: [['ts.fav_albums', 9]], sample: 9 },
     { id: 'ts-fav', group: 'ts', name: 'Álbuns favoritos', desc: 'Seus favoritos em grade.', cfg: { layout: 'grid', bg: 'graphite', gap: 18, show: { title: true, user: true, brand: true, names: true, artists: true } }, src: [['ts.fav_albums', 9]], sample: 9 },
     { id: 'ts-best', group: 'ts', name: 'Melhores avaliações', desc: 'Capas com nota e estrelas.', cfg: { layout: 'asym', bg: 'paper', gap: 16, rotation: 4, show: { title: true, user: true, brand: true, names: true, artists: true, stars: true, rating: true } }, src: [['ts.top_reviews', 7]], sample: 7 },
-    { id: 'ts-library', group: 'ts', name: 'Biblioteca musical', desc: 'Mosaico dos álbuns que você ouviu.', cfg: { layout: 'mosaic', bg: 'g-blue-white', gap: 10, show: { title: true, user: true, brand: true, count: true } }, src: [['ts.library', 16]], sample: 14 },
+    { id: 'ts-library', group: 'ts', name: 'Biblioteca musical', desc: 'Mosaico dos álbuns que você ouviu.', cfg: { layout: 'mosaic', bg: 'matte', gap: 10, show: { title: true, user: true, brand: true, count: true } }, src: [['ts.library', 16]], sample: 14 },
     { id: 'ts-list', group: 'ts', name: 'Minha lista', desc: 'Capas empilhadas de uma lista sua.', cfg: { layout: 'stack', bg: 'editorial', rotation: 7, show: { title: true, description: true, user: true, brand: true } }, src: [['ts.list', 6]], sample: 6 },
-    { id: 'ts-artists', group: 'ts', name: 'Artistas favoritos', desc: 'Fotos em círculo sob um céu discreto.', cfg: { layout: 'grid', bg: 'stars-sparse', gap: 30, show: { title: true, user: true, brand: true, names: true } }, src: [['ts.fav_artists', 9]], sample: 9, round: true },
-    { id: 'sp-artists', group: 'sp', name: 'Artistas mais ouvidos', desc: 'Ranking em linhas, com posição e período.', cfg: { layout: 'list', bg: 'nightglow', show: { title: true, user: true, brand: true, names: true, pos: true, period: true, origin: true } }, src: [['sp.artists', 7]], sample: 7, round: true },
-    { id: 'sp-tracks', group: 'sp', name: 'Músicas mais ouvidas', desc: 'Grade com posição em cada capa.', cfg: { layout: 'grid', bg: 'g-navy', gap: 16, show: { title: true, user: true, brand: true, names: true, artists: true, pos: true, period: true } }, src: [['sp.tracks', 9]], sample: 9 },
-    { id: 'sp-rank', group: 'sp', name: 'Ranking musical', desc: 'Destaque no primeiro lugar.', cfg: { layout: 'asym', bg: 'lq-glow', rotation: 5, show: { title: true, user: true, brand: true, names: true, pos: true, period: true } }, src: [['sp.artists', 7]], sample: 7, round: true },
+    { id: 'ts-artists', group: 'ts', name: 'Artistas favoritos', desc: 'Fotos em círculo sob um céu discreto.', cfg: { layout: 'grid', bg: 'black', gap: 30, show: { title: true, user: true, brand: true, names: true } }, src: [['ts.fav_artists', 9]], sample: 9, round: true },
+    { id: 'sp-artists', group: 'sp', name: 'Artistas mais ouvidos', desc: 'Ranking em linhas, com posição e período.', cfg: { layout: 'list', bg: 'graphite', show: { title: true, user: true, brand: true, names: true, pos: true, period: true, origin: true } }, src: [['sp.artists', 7]], sample: 7, round: true },
+    { id: 'sp-tracks', group: 'sp', name: 'Músicas mais ouvidas', desc: 'Grade com posição em cada capa.', cfg: { layout: 'grid', bg: 'black', gap: 16, show: { title: true, user: true, brand: true, names: true, artists: true, pos: true, period: true } }, src: [['sp.tracks', 9]], sample: 9 },
+    { id: 'sp-rank', group: 'sp', name: 'Ranking musical', desc: 'Destaque no primeiro lugar.', cfg: { layout: 'asym', bg: 'graphite', rotation: 5, show: { title: true, user: true, brand: true, names: true, pos: true, period: true } }, src: [['sp.artists', 7]], sample: 7, round: true },
     { id: 'sp-profile', group: 'sp', name: 'Perfil musical', desc: 'Artistas e músicas divididos em duas faixas.', cfg: { layout: 'split', bg: 'constellation', gap: 14, show: { title: true, user: true, brand: true, names: true, period: true } }, src: [['sp.artists', 6], ['sp.tracks', 6]], sample: 12, split: true },
     { id: 'sp-summary', group: 'sp', name: 'Resumo de escuta', desc: 'Capas sobrepostas sob um céu estrelado.', cfg: { layout: 'overlap', bg: 'stars', rotation: 8, show: { title: true, user: true, brand: true, period: true } }, src: [['sp.tracks', 10]], sample: 10 },
     { id: 'mix-universe', group: 'mix', name: 'Meu universo musical', desc: 'Favoritos do Track Score e artistas do Spotify.', cfg: { layout: 'split', bg: 'moon', gap: 14, show: { title: true, user: true, brand: true, names: true, origin: true, period: true } }, src: [['ts.fav_albums', 6], ['sp.artists', 6]], sample: 12, split: true },
     { id: 'mix-vs', group: 'mix', name: 'O que amo vs. o que escuto', desc: 'Favoritos de um lado, mais ouvidas do outro.', cfg: { layout: 'split', bg: 'graphite', gap: 14, show: { title: true, user: true, brand: true, names: true, artists: true, origin: true, period: true } }, src: [['ts.fav_albums', 6], ['sp.tracks', 6]], sample: 12, split: true },
-    { id: 'mix-discover', group: 'mix', name: 'Favoritos e descobertas', desc: 'Composição assimétrica com as duas origens.', cfg: { layout: 'asym', bg: 'g-gray-blue', rotation: 4, show: { title: true, user: true, brand: true, names: true, origin: true } }, src: [['ts.fav_albums', 4], ['sp.artists', 4]], sample: 8 },
-    { id: 'mix-year', group: 'mix', name: 'Meu ano musical', desc: 'Melhores notas e o que mais tocou no ano.', cfg: { layout: 'overlap', bg: 'nightglow', rotation: 7, show: { title: true, user: true, brand: true, origin: true, period: true } }, src: [['ts.top_reviews', 6], ['sp.artists', 6]], range: 'long_term', sample: 12 },
-    { id: 'mix-identity', group: 'mix', name: 'Minha identidade musical', desc: 'Editorial com artistas favoritos e músicas mais ouvidas.', cfg: { layout: 'editorial', bg: 'lq-glass', gap: 16, show: { title: true, user: true, brand: true, names: true, origin: true } }, src: [['ts.fav_artists', 5], ['sp.tracks', 5]], sample: 10 },
+    { id: 'mix-discover', group: 'mix', name: 'Favoritos e descobertas', desc: 'Composição assimétrica com as duas origens.', cfg: { layout: 'asym', bg: 'matte', rotation: 4, show: { title: true, user: true, brand: true, names: true, origin: true } }, src: [['ts.fav_albums', 4], ['sp.artists', 4]], sample: 8 },
+    { id: 'mix-year', group: 'mix', name: 'Meu ano musical', desc: 'Melhores notas e o que mais tocou no ano.', cfg: { layout: 'overlap', bg: 'graphite', rotation: 7, show: { title: true, user: true, brand: true, origin: true, period: true } }, src: [['ts.top_reviews', 6], ['sp.artists', 6]], range: 'long_term', sample: 12 },
+    { id: 'mix-identity', group: 'mix', name: 'Minha identidade musical', desc: 'Editorial com artistas favoritos e músicas mais ouvidas.', cfg: { layout: 'editorial', bg: 'graphite', gap: 16, show: { title: true, user: true, brand: true, names: true, origin: true } }, src: [['ts.fav_artists', 5], ['sp.tracks', 5]], sample: 10 },
 ];
 const GROUP_NAMES = { ts: 'Track Score', sp: 'Spotify', mix: 'Misto: Track Score + Spotify' };
 

@@ -15,15 +15,15 @@ const FONTS = {
     serif: '"Newsreader Variable", Georgia, "Times New Roman", serif',
     neutral: '"Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif',
 };
-const NAVY = '#0A1F44', BLUE = '#1F5FD6';
+const NAVY = '#080808', BLUE = '#111111';
 const LOGO = ['M32,32L24.59,21.81L32,3Z', 'M32,32L32,3L39.41,21.81Z', 'M32,32L39.41,21.81L59.58,23.04Z', 'M32,32L59.58,23.04L43.98,35.89Z', 'M32,32L43.98,35.89L49.05,55.46Z', 'M32,32L49.05,55.46L32,44.6Z', 'M32,32L32,44.6L14.95,55.46Z', 'M32,32L14.95,55.46L20.02,35.89Z', 'M32,32L20.02,35.89L4.42,23.04Z', 'M32,32L4.42,23.04L24.59,21.81Z'].map((d) => new Path2D(d));
 
-const DEF = { template: 'cinematic', format: 'story', bg: 'blur', solid: '#F4F6FA', coverSize: 78, coverAlign: 'center', shadow: true, radius: 12, font: 'sans', scale: 100, weight: 'bold', align: 'center', ratingStyle: 'both', showBody: true, showDate: true, showUser: true, showBrand: true };
+const DEF = { template: 'cinematic', format: 'story', bg: 'blur', solid: '#111111', coverSize: 78, coverAlign: 'center', shadow: true, radius: 12, font: 'sans', scale: 100, weight: 'bold', align: 'center', ratingStyle: 'both', showBody: true, showDate: true, showUser: true, showBrand: true };
 const TPL = {
     cinematic: { bg: 'blur', coverSize: 78, coverAlign: 'center', shadow: true, radius: 12, font: 'sans', weight: 'bold', align: 'center', ratingStyle: 'both' },
     editorial: { bg: 'light', coverSize: 64, coverAlign: 'left', shadow: false, radius: 0, font: 'serif', weight: 'regular', align: 'left', ratingStyle: 'both' },
     classic: { bg: 'derived', coverSize: 78, coverAlign: 'left', shadow: true, radius: 12, font: 'sans', weight: 'bold', align: 'left', ratingStyle: 'stars' },
-    minimal: { bg: 'solid', solid: '#F4F6FA', coverSize: 48, coverAlign: 'left', shadow: false, radius: 12, font: 'neutral', weight: 'bold', align: 'left', ratingStyle: 'number' },
+    minimal: { bg: 'solid', solid: '#f0f0f0', coverSize: 48, coverAlign: 'left', shadow: false, radius: 12, font: 'neutral', weight: 'bold', align: 'left', ratingStyle: 'number' },
 };
 
 /* ---------------------------------------------------------------- estado */
@@ -71,9 +71,9 @@ function loadCover() {
 function theme(p) {
     const a = cover.avg, has = !!cover.img;
     switch (p.bg) {
-        case 'light': return { kind: 'flat', base: [246, 243, 236], fg: NAVY, fg2: 'rgb(10 31 68 / .62)', star: BLUE, starOff: 'rgb(10 31 68 / .16)', rule: 'rgb(10 31 68 / .2)', light: true };
+        case 'light': return { kind: 'flat', base: [246, 243, 236], fg: NAVY, fg2: 'rgb(8 8 8 / .62)', star: BLUE, starOff: 'rgb(8 8 8 / .16)', rule: 'rgb(8 8 8 / .2)', light: true };
         case 'dark': return { kind: 'flat', base: [11, 18, 32], fg: '#fff', fg2: 'rgb(255 255 255 / .68)', star: '#fff', starOff: 'rgb(255 255 255 / .22)', rule: 'rgb(255 255 255 / .22)' };
-        case 'solid': { const b = parseHex(p.solid), l = lum(b) > 0.55; return { kind: 'flat', base: b, fg: l ? NAVY : '#fff', fg2: l ? 'rgb(10 31 68 / .62)' : 'rgb(255 255 255 / .7)', star: l ? BLUE : '#fff', starOff: l ? 'rgb(10 31 68 / .16)' : 'rgb(255 255 255 / .22)', rule: l ? 'rgb(10 31 68 / .2)' : 'rgb(255 255 255 / .22)', light: l }; }
+        case 'solid': { const b = parseHex(p.solid), l = lum(b) > 0.55; return { kind: 'flat', base: b, fg: l ? NAVY : '#fff', fg2: l ? 'rgb(8 8 8 / .62)' : 'rgb(255 255 255 / .7)', star: l ? BLUE : '#fff', starOff: l ? 'rgb(8 8 8 / .16)' : 'rgb(255 255 255 / .22)', rule: l ? 'rgb(8 8 8 / .2)' : 'rgb(255 255 255 / .22)', light: l }; }
         case 'derived': return { kind: 'derived', base: has ? mix(a, [6, 12, 28], 0.62) : [16, 36, 80], fg: '#fff', fg2: 'rgb(255 255 255 / .7)', star: '#fff', starOff: 'rgb(255 255 255 / .24)', rule: 'rgb(255 255 255 / .22)' };
         case 'gradient': return { kind: 'gradient', base: has ? mix(a, [6, 12, 28], 0.4) : [31, 95, 214], to: has ? mix(a, [6, 12, 28], 0.85) : [10, 31, 68], fg: '#fff', fg2: 'rgb(255 255 255 / .72)', star: '#fff', starOff: 'rgb(255 255 255 / .26)', rule: 'rgb(255 255 255 / .24)' };
         default: return { kind: 'blur', base: [8, 14, 30], fg: '#fff', fg2: 'rgb(255 255 255 / .74)', star: '#fff', starOff: 'rgb(255 255 255 / .26)', rule: 'rgb(255 255 255 / .26)' };
@@ -121,7 +121,7 @@ function drawCover(ctx, x, y, s, p, th) {
         ctx.fillStyle = 'rgb(255 255 255 / .55)'; ctx.font = `600 ${s * 0.4}px ${FONTS.sans}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♪', x + s / 2, y + s / 2);
     }
     ctx.restore();
-    ctx.save(); ctx.strokeStyle = th.light ? 'rgb(10 31 68 / .12)' : 'rgb(255 255 255 / .14)'; ctx.lineWidth = 2; rrect(ctx, x + 1, y + 1, s - 2, s - 2, Math.max(0, r - 1)); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = th.light ? 'rgb(8 8 8 / .12)' : 'rgb(255 255 255 / .14)'; ctx.lineWidth = 2; rrect(ctx, x + 1, y + 1, s - 2, s - 2, Math.max(0, r - 1)); ctx.stroke(); ctx.restore();
 }
 
 function starPath(ctx, cx, cy, R) {
@@ -140,7 +140,7 @@ function drawStars(ctx, x, y, size, rating, th) {
 }
 function drawMark(ctx, x, y, s, th) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s / 64, s / 64);
-    LOGO.forEach((pth, i) => { ctx.fillStyle = i % 2 ? (th.light ? BLUE : '#7fa8ff') : (th.light ? NAVY : '#fff'); ctx.fill(pth); });
+    LOGO.forEach((pth, i) => { ctx.fillStyle = i % 2 ? (th.light ? BLUE : '#929292') : (th.light ? NAVY : '#fff'); ctx.fill(pth); });
     ctx.restore();
 }
 

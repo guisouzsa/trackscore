@@ -56,7 +56,7 @@
                 <div class="seg">{!! $seg('bg', ['blur' => 'Capa desfocada', 'derived' => 'Cores da capa', 'gradient' => 'Degradê', 'dark' => 'Escuro', 'light' => 'Claro', 'solid' => 'Cor sólida']) !!}</div>
                 <div class="crow" data-solid-row hidden style="margin-top:var(--s-3)">
                     <label for="c-solid">Cor do fundo</label>
-                    <input id="c-solid" class="swatch" type="color" data-k="solid" value="#F4F6FA">
+                    <input id="c-solid" class="swatch" type="color" data-k="solid" value="#111111">
                 </div>
             </section>
 
