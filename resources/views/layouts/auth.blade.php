@@ -12,7 +12,7 @@
             <h2>Your music, your history, your perspective.</h2>
             <p>Avalie álbuns e músicas, monte a sua biblioteca, siga quem curte o mesmo som e construa o seu diário musical.</p>
         </div>
-        <small style="color:#8ea6cf">Um catálogo compartilhado, perfis públicos e notas de 0 a 5.</small>
+        <small style="color:var(--text-2)">Um catálogo compartilhado, perfis públicos e notas de 0 a 5.</small>
     </aside>
     <main class="auth-main" id="conteudo">
         <div class="auth-card">

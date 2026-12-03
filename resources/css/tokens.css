@@ -1,0 +1,112 @@
+/* ==========================================================================
+   TRACK SCORE — Tokens (fonte única de verdade)
+   Direção: Pure Black / Dark Editorial. Preto profundo domina; branco e cinzas constroem contraste;
+   o azul-escuro é exceção (ação principal, indicadores pontuais) e nunca fundo, glow ou gradiente.
+   ========================================================================== */
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource/dm-mono/400.css';
+@import '@fontsource/dm-mono/500.css';
+
+:root {
+    color-scheme: dark;
+
+    /* ---- Superfícies (do mais fundo ao mais elevado) ---- */
+    --bg: #080808;            /* fundo principal */
+    --bg-2: #0d0d0d;         /* fundo secundário */
+    --surface: #111111;       /* cards e painéis */
+    --surface-2: #181818;     /* superfícies elevadas (menus, diálogos) */
+    --surface-3: #202020;     /* superfícies de interação (hover, campo ativo) */
+
+    /* ---- Linhas ---- */
+    --line: #292929;          /* bordas e divisórias */
+    --line-strong: #3b3b3b;   /* contorno de campos e foco de leitura */
+
+    /* ---- Texto (contraste sobre #080808) ---- */
+    --text: #f5f5f5;          /* 18,2:1 */
+    --text-2: #929292;        /* 6,6:1 */
+    --text-3: #7a7a7a;        /* 4,7:1 — mínimo AA para texto pequeno (o #666 pedido dá 3,5:1; ver --text-4) */
+    --text-4: #666666;        /* só ícones, placeholders de apoio e elementos desabilitados */
+
+    /* ---- Azul: exceção ---- */
+    --blue: #263e62;          /* ação principal; texto branco por cima (10,5:1) */
+    --blue-2: #354f75;        /* hover da ação principal; indicadores pontuais */
+
+    /* ---- Estados (tons claros, legíveis sobre preto) ---- */
+    --danger: #e5645f;        /* 5,9:1 sobre #111 */
+    --danger-bg: #241211;
+    --danger-line: #4a2522;
+    --success: #5bb98b;
+    --success-bg: #0f1a15;
+    --success-line: #26382e;
+    --warn: #e0a93b;
+    --warn-bg: #231b08;
+    --warn-line: #4d3b0e;
+
+    /* ---- Nomes legados (o CSS e as views atuais ainda usam; apontam para os papéis novos) ---- */
+    --navy: var(--text);          /* usado como cor de título/número */
+    --navy-2: var(--text);
+    --blue-hover: var(--blue-2);
+    --blue-mid: var(--line-strong);
+    --blue-soft: var(--surface-2);
+    --blue-pale: var(--line);
+    --tint: var(--bg-2);
+    --tint-2: var(--surface-2);
+    --accent: var(--blue);
+    --accent-hover: var(--blue-2);
+    --accent-soft: var(--surface-2);
+    --glass: rgb(17 17 17 / .86);
+    --glass-line: var(--line);
+
+    /* ---- Nota (estrelas) ---- */
+    --star-on: #f5f5f5;
+    --star-off: #3b3b3b;
+
+    /* ---- Tipografia ---- */
+    --font: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+    --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --w-display: 450;
+    --display-settings: "SOFT" 100, "WONK" 0;
+    --fs-1: .6875rem;  /* 11 — rótulos em mono */
+    --fs-2: .75rem;    /* 12 */
+    --fs-3: .8125rem;  /* 13 */
+    --fs-4: .875rem;   /* 14 */
+    --fs-5: .9375rem;  /* 15 — texto de interface */
+    --fs-6: 1.125rem;  /* 18 — lead */
+    --fs-7: 1.75rem;   /* 28 — título de seção */
+    --fs-8: 2.25rem;   /* 36 */
+    --fs-9: 3.5rem;    /* 56 — display */
+
+    /* ---- Espaço (base 4) ---- */
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px; --s-9: 96px;
+
+    /* ---- Forma: cantos pouco arredondados, nada de pílula em botões ---- */
+    --r-cover: 2px;
+    --r-sm: 2px;
+    --r-md: 4px;       /* controles */
+    --r-lg: 6px;       /* cards */
+    --r-dialog: 8px;   /* diálogos e sheets */
+    --r-pill: 999px;   /* só tags e avatares */
+
+    /* ---- Elevação: separação por contraste e borda; só menus/diálogos têm sombra (preta, sem cor) ---- */
+    --shadow-sm: none;
+    --shadow: 0 18px 44px -18px rgb(0 0 0 / .85);
+    --elev: 0 18px 44px -18px rgb(0 0 0 / .85);
+
+    /* ---- Movimento ---- */
+    --ease: cubic-bezier(.2, .6, .2, 1);
+    --dur: .16s;
+
+    /* ---- Estrutura ---- */
+    --header-h: 60px;
+    --container: 1240px;
+    --reading: 720px;
+    --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--text);
+
+    --star-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root { --dur: 0s; }
+}

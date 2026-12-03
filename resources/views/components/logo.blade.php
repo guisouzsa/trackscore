@@ -1,8 +1,8 @@
 {{-- Logo oficial: estrela facetada. Único ponto de uso da marca na aplicação. --}}
 @props(['word' => true, 'size' => 30, 'white' => false])
 @php
-    $dark = $white ? '#DCE8FF' : '#0A1F44';
-    $light = $white ? '#FFFFFF' : '#1F5FD6';
+    $dark = $white ? '#F5F5F5' : '#354F75';
+    $light = $white ? '#929292' : '#F5F5F5';
 @endphp
 <span {{ $attributes->class(['logo', 'logo-white' => $white]) }}>
     <svg class="logo-mark" width="{{ $size }}" height="{{ $size }}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">

@@ -1,19 +1,19 @@
 /* ==========================================================================
-   BLUE LIQUID INTERACTION — camada de interação reutilizável.
-   Base branca; o azul aparece só como reflexo/película durante a interação.
+   INTERAÇÃO — camada de microinterações reutilizável.
+   Base preta; apenas um reflexo branco muito discreto durante a interação (sem glow, sem cor).
    Ajuste a intensidade global com --lq-k (0 desliga, 1 padrão).
    Comportamento: resources/js/liquid.js (um único listener, só atualiza --lx/--ly).
    ========================================================================== */
 :root {
     --lq-k: 1;
-    --lq-film: rgb(117 150 180 / calc(.14 * var(--lq-k)));      /* película azul acinzentada */
-    --lq-glint: rgb(255 255 255 / calc(.62 * var(--lq-k)));     /* reflexo branco */
-    --lq-edge: rgb(117 150 180 / calc(.5 * var(--lq-k)));       /* borda azulada */
-    --lq-glow: 0 10px 26px -14px rgb(63 100 137 / calc(.45 * var(--lq-k)));
-    --lq-dur: .32s;
+    --lq-film: rgb(255 255 255 / calc(.05 * var(--lq-k)));      /* película neutra */
+    --lq-glint: rgb(255 255 255 / calc(.10 * var(--lq-k)));     /* reflexo branco discreto */
+    --lq-edge: rgb(255 255 255 / calc(.20 * var(--lq-k)));      /* borda clara */
+    --lq-glow: 0 0 0 0 transparent;                                              /* sem glow */
+    --lq-dur: .24s;
     --lq-ease: cubic-bezier(.22, .7, .2, 1);
     --lq-lift: -2px;
-    --lq-ring: 0 0 0 3px rgb(117 150 180 / .45);                /* foco visível por teclado */
+    --lq-ring: 0 0 0 3px rgb(255 255 255 / .22);                  /* foco visível por teclado */
 }
 .lq-low { --lq-k: .55; }                                         /* dispositivos modestos */
 
@@ -26,17 +26,17 @@
 
 /* ---- Onda de clique/toque (uma vez, 520 ms) ---- */
 .lq-wave { position: absolute; left: var(--lx, 50%); top: var(--ly, 50%); width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; z-index: 3; pointer-events: none;
-    background: radial-gradient(circle, rgb(255 255 255 / .7), rgb(117 150 180 / .25) 55%, transparent 70%); animation: lq-wave .55s var(--lq-ease) forwards; }
+    background: radial-gradient(circle, rgb(255 255 255 / .22), rgb(255 255 255 / .06) 55%, transparent 70%); animation: lq-wave .55s var(--lq-ease) forwards; }
 @keyframes lq-wave { from { transform: scale(1); opacity: .9; } to { transform: scale(var(--lq-wave-size, 22)); opacity: 0; } }
 
 /* ---- Botões ---- */
 .btn, .btn-soft { position: relative; overflow: hidden; isolation: isolate; }
 .btn-primary, .btn-soft, .btn-ghost, .btn-light, .btn-danger { transition: background .2s, border-color .2s, color .2s, box-shadow var(--lq-dur) var(--lq-ease), transform .16s var(--lq-ease); }
 .btn:active, .btn-soft:active { transform: translateY(1px) scale(.985); }
-.btn:focus-visible, .btn-soft:focus-visible, .btn-text:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; box-shadow: var(--lq-ring); }
+.btn:focus-visible, .btn-soft:focus-visible, .btn-text:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; box-shadow: var(--lq-ring); }
 .btn-primary { --lq-wave-size: 18; }
 .btn-primary .lq-glint { background: radial-gradient(circle 90px at var(--lx, 50%) var(--ly, 50%), rgb(255 255 255 / calc(.34 * var(--lq-k))), rgb(255 255 255 / calc(.08 * var(--lq-k))) 50%, transparent 74%); }
-.btn-primary[data-lq-on] { box-shadow: 0 8px 20px -10px rgb(52 76 101 / .6); }
+.btn-primary[data-lq-on] { box-shadow: 0 8px 20px -10px rgb(0 0 0 / .6); }
 
 /* ---- Superfícies com profundidade (capas, mosaicos, tiles) ---- */
 [data-lq-surface] { position: relative; }
@@ -44,7 +44,7 @@
 .tile, .aside-card { position: relative; overflow: hidden; }
 
 @media (hover: hover) and (pointer: fine) {
-    .card[data-lq-on] .cover, .shelf-item[data-lq-on] .cover, .card:hover .cover { transform: translateY(var(--lq-lift)); box-shadow: var(--lq-glow), 0 0 0 1px var(--lq-edge); }
+    .card[data-lq-on] .cover, .shelf-item[data-lq-on] .cover, .card:hover .cover { transform: translateY(var(--lq-lift)); box-shadow: 0 0 0 1px var(--lq-edge); }
     .card .cover img, .shelf-item .cover img { transition: opacity .3s, transform .6s var(--lq-ease); }
     .card[data-lq-on] .cover img.is-loaded, .shelf-item[data-lq-on] .cover img.is-loaded { transform: scale(1.025); }            /* movimento mínimo, sem distorcer */
     .list-card[data-lq-on] .mosaic { transform: translateY(var(--lq-lift)); border-color: var(--lq-edge); box-shadow: var(--lq-glow); }
@@ -59,28 +59,28 @@
 
 /* ---- Favoritar e estrelas ---- */
 .lq-pop svg { animation: lq-pop .5s var(--lq-ease); }
-@keyframes lq-pop { 0% { transform: scale(1); } 35% { transform: scale(1.28); filter: drop-shadow(0 0 6px rgb(117 150 180 / .7)); } 100% { transform: scale(1); } }
+@keyframes lq-pop { 0% { transform: scale(1); } 35% { transform: scale(1.28); filter: none; } 100% { transform: scale(1); } }
 .lq-spark { position: relative; }
-.lq-spark::after { content: ""; position: absolute; inset: -6px -10px; border-radius: 10px; pointer-events: none; background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / .85) 48%, rgb(169 197 220 / .35) 54%, transparent 78%) -120% 0 / 220% 100% no-repeat; animation: lq-sweep .7s var(--lq-ease) forwards; }
+.lq-spark::after { display: none; content: ""; position: absolute; inset: -6px -10px; border-radius: 10px; pointer-events: none; background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / .85) 48%, rgb(197 184 165 / .35) 54%, transparent 78%) -120% 0 / 220% 100% no-repeat; animation: lq-sweep .7s var(--lq-ease) forwards; }
 @keyframes lq-sweep { to { background-position: 120% 0; opacity: 0; } }
 
 /* ---- Notificações (toasts e painel) ---- */
-.toast { background: linear-gradient(135deg, rgb(255 255 255 / .96), rgb(238 245 251 / .94)); border-color: var(--glass-line); position: relative; overflow: hidden; animation: toast-in .34s var(--lq-ease); }
-.toast::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .6) 50%, transparent 70%) -140% 0 / 200% 100% no-repeat; animation: lq-sweep .9s .12s var(--lq-ease) forwards; }
+.toast { background: var(--surface-2); border-color: var(--glass-line); position: relative; overflow: hidden; animation: toast-in .34s var(--lq-ease); }
+.toast::after { display: none; content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .6) 50%, transparent 70%) -140% 0 / 200% 100% no-repeat; animation: lq-sweep .9s .12s var(--lq-ease) forwards; }
 .toast.is-leaving { opacity: 0; transform: translateY(-6px) scale(.98); transition: opacity .18s, transform .18s; }
 .notif-panel { animation: lq-panel .24s var(--lq-ease); transform-origin: top right; }
 @keyframes lq-panel { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
 
 /* ---- Modais ---- */
-dialog.modal { border-color: var(--glass-line); background: linear-gradient(180deg, #fff, #f9fbfd); }
+dialog.modal { border-color: var(--glass-line); background: var(--surface-2); }
 dialog.modal[open] { animation: lq-modal .26s var(--lq-ease); }
-dialog.modal[open]::backdrop { background: rgb(52 76 101 / .32); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: lq-fade .26s ease; }
+dialog.modal[open]::backdrop { background: rgb(0 0 0 / .32); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: lq-fade .26s ease; }
 @keyframes lq-modal { from { opacity: 0; transform: translateY(8px) scale(.975); } to { opacity: 1; transform: none; } }
 @keyframes lq-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---- Perfil ---- */
 .profile-avatar .avatar, .profile-head .avatar { transition: transform .4s var(--lq-ease), box-shadow .4s; }
-@media (hover: hover) { .profile-head .avatar:hover { transform: scale(1.03); box-shadow: 0 0 0 3px rgb(220 234 245 / .9), var(--lq-glow); } }
+@media (hover: hover) { .profile-head .avatar:hover { transform: scale(1.03); box-shadow: 0 0 0 3px rgb(255 255 255 / .25), var(--lq-glow); } }
 
 /* ---- Toque: sem hover permanente, feedback curto ---- */
 @media (hover: none) {
@@ -96,19 +96,19 @@ dialog.modal[open]::backdrop { background: rgb(52 76 101 / .32); backdrop-filter
 }
 
 /* ---- Modais de confirmação e de alterações não salvas ---- */
-dialog.modal { width: min(420px, calc(100vw - 32px)); padding: 22px 22px 18px; box-shadow: 0 30px 70px -28px rgb(38 55 71 / .5), 0 0 0 1px rgb(255 255 255 / .6) inset; overscroll-behavior: contain; }
-dialog.modal .modal-icon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 12px; background: var(--tint-2); color: var(--blue); border: 1px solid var(--glass-line); }
+dialog.modal { width: min(420px, calc(100vw - 32px)); padding: 22px 22px 18px; box-shadow: 0 30px 70px -28px rgb(0 0 0 / .5), 0 0 0 1px rgb(255 255 255 / .6) inset; overscroll-behavior: contain; }
+dialog.modal .modal-icon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 12px; background: var(--tint-2); color: var(--text); border: 1px solid var(--glass-line); }
 dialog.modal .modal-icon svg { width: 19px; height: 19px; }
-dialog.modal.is-danger .modal-icon { background: #fbeeee; color: var(--danger); border-color: #efcaca; }
-dialog.modal h3 { font: 650 1.1rem var(--font-display); color: var(--navy); margin: 0 0 6px; letter-spacing: -.005em; }
+dialog.modal.is-danger .modal-icon { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-line); }
+dialog.modal h3 { font: var(--w-display) 1.1rem var(--font-display); color: var(--navy); margin: 0 0 6px; letter-spacing: -.005em; }
 dialog.modal p { margin: 0; line-height: 1.5; font-size: .92rem; }
 dialog.modal .modal-what { margin-top: 8px; font-size: .8rem; color: var(--text-3); }
 dialog.modal .modal-what:empty { display: none; }
-dialog.modal .error-text { margin-top: 10px; padding: 8px 10px; border-radius: var(--r-md); background: #fdf0f0; border: 1px solid #efcaca; }
+dialog.modal .error-text { margin-top: 10px; padding: 8px 10px; border-radius: var(--r-md); background: var(--danger-bg); border: 1px solid var(--danger-line); }
 dialog.modal-unsaved .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 dialog.modal-unsaved .actions [data-unsaved="save"] { grid-column: 1 / -1; order: -1; }
-dialog.modal-unsaved .btn-discard { color: var(--danger); border-color: #e6bcbc; }
-dialog.modal-unsaved .btn-discard:hover { background: #fdf0f0; }
+dialog.modal-unsaved .btn-discard { color: var(--danger); border-color: var(--danger-line); }
+dialog.modal-unsaved .btn-discard:hover { background: var(--danger-bg); }
 dialog.modal.is-closing { animation: lq-modal-out .17s ease forwards; }
 dialog.modal.is-closing::backdrop { animation: lq-fade-out .17s ease forwards; }
 @keyframes lq-modal-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }

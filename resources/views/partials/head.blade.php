@@ -9,7 +9,7 @@
 <meta name="ts-user" content="{{ auth()->id() }}">
 <title>{{ $__full }}</title>
 <meta name="description" content="{{ $__desc }}">
-<meta name="theme-color" content="#0A1F44">
+<meta name="theme-color" content="#080808">
 <link rel="icon" href="{{ asset('brand/favicon.svg') }}" type="image/svg+xml">
 <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
 <link rel="apple-touch-icon" href="{{ asset('brand/icon-180.png') }}">
