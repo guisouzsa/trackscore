@@ -26,7 +26,7 @@
             <div class="pv" data-pv-root style="@if($accentNow && isset(\App\Models\User::ACCENTS[$accentNow]))--pv-accent:{{ \App\Models\User::ACCENTS[$accentNow] }}@endif">
                 <div class="pv-banner @unless($user->banner_url) is-default @endunless" data-pv="banner" style="@if($user->banner_url)background-image:url('{{ $user->banner_url }}');@endif background-position:center {{ (int) old('banner_position', $user->banner_position ?? 50) }}%"></div>
                 <div class="pv-body">
-                    <span class="avatar lg pv-avatar" data-pv="avatar">@if($user->avatar_url)<img src="{{ $user->avatar_url }}" alt="">@else<span class="pv-initial">{{ $user->initials() }}</span>@endif</span>
+                    <span class="avatar pv-avatar" data-pv="avatar">@if($user->avatar_url)<img src="{{ $user->avatar_url }}" alt="">@else<span class="pv-initial">{{ $user->initials() }}</span>@endif</span>
                     <h2 data-pv="name">{{ old('display_name', $user->shownName()) }}</h2>
                     <p class="pv-user">@<span data-pv="username">{{ old('username', $user->username) }}</span> <span class="pv-lock" data-pv="private" @unless(old('is_private', $user->is_private)) hidden @endunless>· perfil privado</span></p>
                     <p class="pv-bio" data-pv="bio">{{ old('bio', $user->bio) }}</p>
